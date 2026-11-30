@@ -1,11 +1,11 @@
 /* Clubs service worker: lets the game open with no connection.
    Network first, so a normal visit always gets the newest files; the saved copy is only used when offline.
    Bump CACHE when you want to clear old saved files. */
-const CACHE = 'clubs-v1-m9-44';
+const CACHE = 'clubs-v1-m9-45';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/styles.css',
   'js/rules.js', 'js/names.js', 'js/settings.js', 'js/sound.js', 'js/ai.js', 'js/engine.js', 'js/ui.js', 'js/game.js', 'js/pwa.js',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'favicon.svg'
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/favicon-48.png', 'favicon.svg'
 ];
 
 self.addEventListener('install', (e) => {
