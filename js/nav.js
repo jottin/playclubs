@@ -11,6 +11,19 @@
   const app = $('#app');
   if (!menuBtn || !menu || !toTop || !app) return;
 
+  // The game is sized from the screen height at load, with the browser bars showing, and keeps that size while the bars slide
+  // away as the page scrolls. It is measured again only when the width changes (rotating the device, resizing a window).
+  let sizedFor = 0;
+  function sizeGame() {
+    const w = root.innerWidth;
+    if (w === sizedFor) return;
+    sizedFor = w;
+    doc.documentElement.style.setProperty('--svh', (root.innerHeight / 100) + 'px');
+  }
+  sizeGame();
+  root.addEventListener('resize', sizeGame);
+  root.addEventListener('orientationchange', () => setTimeout(sizeGame, 300));
+
   const reduced = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function setMenu(open, refocus) {
