@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="loading">
 <head>
+  <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // reloads start at the top of the game</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#030f09">
@@ -75,6 +76,18 @@
   </div>
   <script>window.requestAnimationFrame(function () { window.__preShown = window.performance.now(); });</script>
 
+  <!-- Menu button: links to the sections below the game -->
+  <button id="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-menu"><span aria-hidden="true"></span><em>Menu</em></button>
+  <nav id="site-menu" aria-label="Site" hidden>
+    <a href="#top">Play <svg class="brandmark" aria-hidden="true"><use href="#s-clubs"/></svg></a>
+    <a href="#about">About</a>
+    <a href="#rules">Rules</a>
+    <a href="#faqs">FAQs</a>
+    <a href="#support">Support</a>
+    <a href="#privacy">Privacy</a>
+  </nav>
+  <button id="to-top" type="button" aria-label="Back to the game" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+
   <div id="app">
 
     <!-- Felt table -->
@@ -89,11 +102,8 @@
           <div id="status-zone" class="status-item"></div>
         </div>
 
-        <!-- Settings button: top-right corner of the board -->
-        <button id="settings-btn" type="button" aria-haspopup="dialog"><span aria-hidden="true"> Settings</span></button>
-
-        <!-- Rules button: bottom-right corner of the board -->
-        <button id="rules-btn" type="button" aria-haspopup="dialog" aria-label="Game rules" title="Rules">?</button>
+        <!-- Settings button: opens settings dialog -->
+        <button id="settings-btn" type="button" aria-haspopup="dialog" aria-label="Settings"><span aria-hidden="true"> Settings</span></button>
 
         <div id="table">
           <svg class="watermark" aria-hidden="true"><use fill="url(#club-gradient)" href="#s-clubs"/></svg>
@@ -196,36 +206,30 @@
       </div>
     </div>
 
-    <!-- Rules dialog: the title and the Close button stay in view, the text in between scrolls -->
-    <div id="rules-layer" class="layer full" aria-hidden="true">
-      <div class="dialog wide" id="rules-dialog" role="dialog" aria-modal="true" aria-labelledby="rules-title">
-        <h3 class="sheet-title" id="rules-title">About Playclubs.net</h3>
+    <div id="tooltip" role="status"></div>
 
-        <!-- Tabs: About, Rules, FAQs, Privacy. The one open when the dialog closes is the one shown next time. -->
-        <div id="rules-tabs" role="tablist" aria-label="About, rules, frequently asked questions and privacy">
-          <button type="button" role="tab" id="tab-btn-about" data-tab="about" aria-controls="tab-about" aria-selected="true">About</button>
-          <button type="button" role="tab" id="tab-btn-rules" data-tab="rules" aria-controls="tab-rules" aria-selected="false" tabindex="-1">Rules</button>
-          <button type="button" role="tab" id="tab-btn-faqs" data-tab="faqs" aria-controls="tab-faqs" aria-selected="false" tabindex="-1">FAQs</button>
-          <button type="button" role="tab" id="tab-btn-privacy" data-tab="privacy" aria-controls="tab-privacy" aria-selected="false" tabindex="-1">Privacy</button>
-        </div>
+  </div>
 
-        <div id="rules-body" tabindex="0" aria-label="About Playclubs.net">
-
-          <!-- ABOUT -->
-          <div class="tab-panel" id="tab-about" role="tabpanel" aria-labelledby="tab-btn-about">
+  <!-- Everything below the game. The menu button scrolls to these sections; they also work as links, e.g. playclubs.net/#rules -->
+  <div id="site">
+    <div class="site-inner">
+    <section class="page-card" id="about" aria-labelledby="about-title">
+      <h2 class="page-title" id="about-title">About Playclubs.net</h2>
+      <div class="prose">
             <p>Playclubs.net was set up to deliver a different experience to the world of trick-taking card games. Similar to Hearts and Spades, Clubs combines suit-led game play while introducing a completely new type of scoring objective.</p>
-            <p>Most trick-taking games deal the whole deck to a fixed number of players. Clubs works with 3, 4 or 5 players (four is standard). Scoring is based on odds, and the player with the highest score wins! Read the <a href="#" class="tab-link" data-tab="rules">rules</a> to learn how it works.</p>
+            <p>Most trick-taking games deal the whole deck to a fixed number of players. Clubs works with 3, 4 or 5 players (four is standard). Scoring is based on odds, and the player with the highest score wins! Read the <a href="#rules">rules</a> to learn how it works.</p>
 
             <h4>Support the game</h4>
             <p>Clubs is free to play and has no ads. If you enjoy it, a small contribution will help keep it online. Tips are voluntary and only support the game.</p>
-            <p class="tab-action"><a id="donate-link" class="btn" href="https://ko-fi.com/thanksjottin" target="_blank" rel="noopener noreferrer">Leave a tip!</a><!--<a id="donate-link" class="btn" href="https://www.paypal.me/jasonottinger" target="_blank" rel="noopener noreferrer">Leave a tip!</a>--></p>
+            <p class="action-row"><a class="btn tip-btn" href="#support">Leave a tip!</a></p>
 
             <h4>Credits</h4>
             <p>Made with loving care by <a target="_blank" href="https://x.com/jottin">jottin</a>. Latest release is version 1.</p>
           </div>
-
-          <!-- RULES (the original rules text, unchanged) -->
-          <div class="tab-panel" id="tab-rules" role="tabpanel" aria-labelledby="tab-btn-rules" hidden>
+    </section>
+    <section class="page-card" id="rules" aria-labelledby="rules-title">
+      <h2 class="page-title" id="rules-title">Clubs Game Rules</h2>
+      <div class="prose">
           <p>Clubs is a trick-taking card game in which club cards decide the score. Every player starts a game with a score of 100 points, and the player with the most points after the last round wins. At the start of each round, every player (except one) is issued a safe zone for how many clubs they will win. End the round inside your zone to earn points&mdash;every club won outside your zone costs 10 points. Players&rsquo; scores bounce back to 100 if they reach 0 or below, or 200 or above, after a round.</p>
 
           <h4>1. Objective &amp; scoring</h4>
@@ -286,14 +290,15 @@
             <li><b>Expert Mode:</b> off by default (Beginner Mode). Every game is 4 rounds. Beginner plays one game, and each computer player also plays one random card in every round, so they are easier to beat while you learn. Expert Mode plays two games, with no random plays: the computer players play toward their own zone by looking ahead at the odds, which can make their turns a little slower. Each game starts everyone at 100 points, and your final score is the two game scores added together. Changing the mode restarts the game when you close Settings.</li>
           </ul>
           </div>
-
-          <!-- FAQS -->
-          <div class="tab-panel" id="tab-faqs" role="tabpanel" aria-labelledby="tab-btn-faqs" hidden>
+    </section>
+    <section class="page-card" id="faqs" aria-labelledby="faqs-title">
+      <h2 class="page-title" id="faqs-title">Frequently Asked Questions</h2>
+      <div class="prose">
             <h4>What is Clubs?</h4>
             <p>Clubs is a trick-taking card game in which club cards decide the score. In a standard game where you face off against 3 opponents, all 4 players start their score at 100 and fight to win points. Points can be won or lost through each round as players hit or miss their safe zones. End the round inside your zone to win points. Miss it, and every club costs you!</p>
 
             <h4>How many players can play Clubs?</h4>
-            <p>3 to 5 players can play Clubs. A standard game is played among 4 players. To play with 3 or 5 players, the game rules change slightly. See the <a href="#" class="tab-link" data-tab="rules">rules</a> for more information.</p>
+            <p>3 to 5 players can play Clubs. A standard game is played among 4 players. To play with 3 or 5 players, the game rules change slightly. See the <a href="#rules">rules</a> for more information.</p>
 
             <h4>How do I win?</h4>
             <p>After the last round, the player with the most points wins. In Beginner Mode, a game is 4 rounds. In Expert Mode, you play two games of 4 rounds, and the two game scores are added together.</p>
@@ -312,19 +317,33 @@
 
             <h4 id="faq-contact">How to get in touch?</h4>
             <p>Have a question or found a problem? Send an email or report a bug on GitHub.</p>
-            <p class="tab-action">
+            <p class="action-row">
               <button type="button" id="reveal-email" class="btn btn-quiet">Show email address</button>
               <span id="email-slot"></span>
             </p>
             <p><a href="https://github.com/jottin/playclubs/issues" target="_blank" rel="noopener noreferrer">Report a bug on GitHub</a> (a free GitHub account is needed).</p>
           </div>
-
-          <!-- PRIVACY -->
-          <div class="tab-panel" id="tab-privacy" role="tabpanel" aria-labelledby="tab-btn-privacy" hidden>
+    </section>
+    <section class="page-card" id="support" aria-labelledby="support-title">
+      <h2 class="page-title" id="support-title">Support</h2>
+      <div class="prose">
+            <p>Clubs is free and has no ads. If you enjoy it, a small tip helps keep it online and new features coming. Tips are voluntary and only support the game.</p>
+            <!-- Each option is a link. To add or remove one, edit this list. A link with aria-disabled="true" is shown dimmed as "coming soon". -->
+            <div class="support-grid">
+              <a class="support-opt" href="#" aria-disabled="true"><b>Apple Pay, Google Pay or card</b><span>Coming soon</span></a>
+              <a class="support-opt" href="https://www.paypal.me/jasonottinger" target="_blank" rel="noopener noreferrer"><b>PayPal</b><span>Includes Venmo in the US</span></a>
+              <a class="support-opt" href="https://ko-fi.com/thanksjottin" target="_blank" rel="noopener noreferrer"><b>Ko-fi</b><span>Choose any amount</span></a>
+            </div>
+            <p class="fine-print">Thanks for playing!</p>
+</div>
+    </section>
+    <section class="page-card" id="privacy" aria-labelledby="privacy-title">
+      <h2 class="page-title" id="privacy-title">Privacy Policy</h2>
+      <div class="prose">
             <p>Playclubs.net is a <strong>free card game</strong> you can play without an account. We don&rsquo;t ask for your name or email address. We don&rsquo;t require a credit card or trick you into a subscription plan. We don&rsquo;t care what you ate for breakfast. We only keep what is necessary to play clubs! This page explains exactly what that is&mdash;which isn&rsquo;t much :-)</p>
 
             <h4>1. Game data stored on your device</h4>
-            <p>Clubs saves a few settings in your browser&rsquo;s local storage so they are remembered for later use: sound, confirmation settings, play mode, the last help tab you opened, and how many games you have played. This data stays on your device. It is never sent to us or to anyone else. You can erase it at any time by clearing this site&rsquo;s data in your browser. The game also keeps its own files in your browser&rsquo;s cache so it loads quickly and works offline.</p>
+            <p>Clubs saves a few settings in your browser&rsquo;s local storage so they are remembered for later use: sound, confirmation settings, play mode, and how many games you have played. This data stays on your device. It is never sent to us or to anyone else. You can erase it at any time by clearing this site&rsquo;s data in your browser. The game also keeps its own files in your browser&rsquo;s cache so it loads quickly and works offline.</p>
 
             <h4>2. Cookies</h4>
             <p>Clubs does not set any cookies. It does not use advertising or analytics tools. Hooray!</p>
@@ -335,19 +354,10 @@
             <h4>4. Contacting us</h4>
             <p>If you email support, we see your email address and your message. We use them only to reply. We don&rsquo;t send you any annoying subscription emails. Amen!</p>
 
-            <p class="tab-note">Last updated: November 2026.</p>
+            <p class="fine-print">Last updated: November 2026.</p>
           </div>
-
-        </div>
-
-        <div class="rules-foot">
-          <button id="rules-close" class="btn" type="button">Close</button>
-        </div>
-      </div>
+    </section>
     </div>
-
-    <div id="tooltip" role="status"></div>
-
   </div>
 
   <script src="js/rules.js"></script>
@@ -358,6 +368,7 @@
   <script src="js/engine.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/nav.js"></script>
   <script src="js/pwa.js"></script>
 </body>
 </html>
