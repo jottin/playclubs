@@ -7,6 +7,7 @@
 ========================================================================== */
 
 :root {
+  --svh: 1svh; /* 1% of the screen height; nav.js sets it in px at load so it stays steady when the browser bars hide */
   --app-w: min(100vw, 1180px);
   --ratio: 1.4;  /* card height / width */
 
@@ -16,8 +17,8 @@
   --edge: 20px; /* gap between scorecards and board edge */
 
   /* Card widths. Board cards must fit between the scorecards; hand cards are finger-sized. */
-  --bw: clamp(32px, min((var(--app-w) / 2 - var(--score-w) - 14px) / 1.45, 9.2svh - 8px), 90px);
-  --hw: clamp(46px, min(19vw, (25svh - 74px) / 1.4), 100px);
+  --bw: clamp(32px, min((var(--app-w) / 2 - var(--score-w) - 14px) / 1.45, 9.2 * var(--svh) - 8px), 90px);
+  --hw: clamp(46px, min(19vw, (25 * var(--svh) - 74px) / 1.4), 100px);
   --slot-dx: calc(var(--bw) * 0.65);  /* west / east card offset from centre */
   --slot-dy: calc(var(--bw) * var(--ratio) * 0.45);  /* north / dealer card offset from centre */
 
@@ -65,7 +66,7 @@ button { font: inherit; color: inherit; }
   display: flex;
   flex-direction: column;
   height: 100vh;
-  height: 100svh;
+  height: calc(100 * var(--svh));
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   background: var(--hand-bg);
@@ -380,7 +381,7 @@ button { font: inherit; color: inherit; }
 }
 
 @media (min-width: 551px) {
-  :root { --bw: clamp(32px, min((var(--app-w) / 2 - var(--score-w) - 14px) / 1.45, 10svh - 8px), 120px); }
+  :root { --bw: clamp(32px, min((var(--app-w) / 2 - var(--score-w) - 14px) / 1.45, 10 * var(--svh) - 8px), 120px); }
 }
 
 .scorecard.receive { animation: receive 0.55s ease; }
@@ -399,8 +400,8 @@ button { font: inherit; color: inherit; }
   :root {
     --score-h: 70px !important;
     --edge: 6px;
-    --bw: clamp(30px, min((var(--app-w) / 2 - var(--score-w) - 14px) / 1.45, 7.65svh), 50px);
-    --hw: clamp(40px, (25svh - 54px) / 1.4, 100px); /* hand area is 25% of the height */
+    --bw: clamp(30px, min((var(--app-w) / 2 - var(--score-w) - 14px) / 1.45, 7.65 * var(--svh)), 50px);
+    --hw: clamp(40px, (25 * var(--svh) - 54px) / 1.4, 100px); /* hand area is 25% of the height */
   }
 
   .scorecard { border-radius: 10px; }
