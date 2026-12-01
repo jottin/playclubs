@@ -46,7 +46,7 @@ html, body {
   -webkit-text-size-adjust: 100%;
 }
 
-html { overflow-x: hidden; }
+html { overflow-x: hidden; scroll-snap-type: y proximity; }
 html.loading, html:has(.layer.full.show) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
@@ -58,9 +58,9 @@ body {
   touch-action: manipulation;
   overscroll-behavior-y: none;
 }
-
 button { font: inherit; color: inherit; }
 
+#app, .page-card { scroll-snap-align: start; }
 #app {
   position: relative;
   display: flex;
@@ -940,6 +940,7 @@ a.btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; filter: none; }
    cut off) inside the hand area, it sits on the bottom edge and grows upward over the board. The dim backdrop
    stays on the hand area; the dialog is a solid panel, so it reads fine where it overlaps the felt. */
 #book-layer {
+  background: none;
   align-items: end;
   overflow: visible;
   padding-bottom: calc(env(safe-area-inset-bottom) + 14px);
