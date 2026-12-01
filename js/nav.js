@@ -25,7 +25,11 @@
   }
 
   // Scroll to a section (or to an element inside one) and put its id in the address, without adding history entries.
+  // A dialog (book confirmation, round summary, settings, tip) is up: the game waits on it, so the page stays on the game.
+  const dialogOpen = () => !!doc.querySelector('.layer.full.show');
+
   function go(id, instant) {
+    if (dialogOpen()) return false;
     const el = id === 'top' ? app : doc.getElementById(id);
     if (!el) return false;
     el.scrollIntoView({ behavior: instant || reduced() ? 'auto' : 'smooth', block: 'start' });
@@ -35,7 +39,7 @@
     return true;
   }
 
-  menuBtn.addEventListener('click', (e) => { e.stopPropagation(); setMenu(menu.hidden); });
+  menuBtn.addEventListener('click', (e) => { e.stopPropagation(); if (!dialogOpen()) setMenu(menu.hidden); });
   doc.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
   doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) setMenu(false, true); });
 
@@ -54,6 +58,23 @@
 
   toTop.addEventListener('click', () => go('top'));
 
+  function backToGame() {
+    const top = () => root.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    top();
+    // A browser can apply its own jump to a #link a moment after the event, so check again on the next frames.
+    root.requestAnimationFrame(() => { top(); root.requestAnimationFrame(top); });
+    try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) { /* ignore */ }
+  }
+
+  // If a dialog opens while the page is scrolled down (the game still asks for a tap), bring the game back into view.
+  if ('MutationObserver' in root) {
+    new root.MutationObserver(() => {
+      if (!dialogOpen()) return;
+      setMenu(false);
+      if (root.scrollY > 0) backToGame();
+    }).observe(app, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
+
   // The Back button shows once the game has scrolled out of view.
   if ('IntersectionObserver' in root) {
     new root.IntersectionObserver((entries) => { toTop.hidden = entries[0].isIntersecting; }, { threshold: 0.02 }).observe(app);
@@ -68,7 +89,9 @@
 
   root.addEventListener('hashchange', () => {
     const id = root.location.hash.slice(1);
-    if (id && !doc.documentElement.classList.contains('loading')) go(id);
+    if (!id || doc.documentElement.classList.contains('loading')) return;
+    if (dialogOpen()) { backToGame(); return; } // the browser has already jumped to the section; undo it
+    go(id);
   });
 
   // FAQs: the email address is only put together when asked for, so it is not sitting in the page for bots to harvest.
