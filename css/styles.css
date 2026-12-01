@@ -46,7 +46,7 @@ html, body {
   -webkit-text-size-adjust: 100%;
 }
 
-html { overflow-x: hidden; scroll-snap-type: y proximity; }
+html { overflow-x: hidden; }
 html.loading, html:has(.layer.full.show) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
@@ -60,7 +60,6 @@ body {
 }
 button { font: inherit; color: inherit; }
 
-#app, .page-card { scroll-snap-align: start; }
 #app {
   position: relative;
   display: flex;
