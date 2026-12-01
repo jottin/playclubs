@@ -111,3 +111,23 @@
 
   root.ClubsNav = { go: go, ready: ready };
 })(window);
+
+// TEMPORARY DEBUG READOUT - remove before shipping
+(function () {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:6px;top:6px;z-index:9999;padding:6px 8px;background:#000d;color:#0f0;font:11px/1.3 monospace;pointer-events:none;white-space:pre';
+  document.body.appendChild(d);
+  const unit = (u) => { const p = document.createElement('div'); p.style.cssText = 'position:fixed;top:0;width:0;visibility:hidden;height:100' + u; document.body.appendChild(p); const h = Math.round(p.getBoundingClientRect().height); p.remove(); return h; };
+  const upd = () => {
+    const v = window.visualViewport, a = document.getElementById('app').getBoundingClientRect();
+    d.textContent = 'inner ' + innerWidth + 'x' + innerHeight + '  screen ' + screen.width + 'x' + screen.height +
+      '\nsvh ' + unit('svh') + '  lvh ' + unit('lvh') + '  dvh ' + unit('dvh') + '  vh ' + unit('vh') +
+      '\nvv ' + Math.round(v.width) + 'x' + Math.round(v.height) + ' scale ' + v.scale.toFixed(2) +
+      '\n--svh ' + getComputedStyle(document.documentElement).getPropertyValue('--svh') + '  app ' + Math.round(a.height) + ' top ' + Math.round(a.top) +
+      '\nscrollY ' + Math.round(scrollY) + '  t ' + Math.round(performance.now());
+  };
+  ['scroll', 'resize', 'orientationchange', 'load', 'pageshow'].forEach((e) => addEventListener(e, upd));
+  visualViewport.addEventListener('resize', upd);
+  setInterval(upd, 500);
+  upd();
+})();
