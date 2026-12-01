@@ -136,92 +136,10 @@
     expertSw.addEventListener('click', () => S.set({ expertMode: !S.get().expertMode }));
     S.onChange(render);
 
-    // Info dialog (the ? button): About, Rules, FAQs and Privacy tabs. The text scrolls inside the dialog; the title,
-    // tab row and Close button stay put. The tab that was open when it closed is the one shown next time (About on a first visit).
-    const TABS = {
-      about: 'About Playclubs.net',
-      rules: 'Clubs Game Rules',
-      faqs: 'Frequently Asked Questions',
-      privacy: 'Privacy Policy',
-    };
-    const TAB_KEY = 'clubs.infoTab.v1';
-    const tabBtns = $$('#rules-tabs [role="tab"]');
-    const panels = $$('#rules-body .tab-panel');
-
-    function savedTab() {
-      try {
-        const t = window.localStorage.getItem(TAB_KEY);
-        return Object.prototype.hasOwnProperty.call(TABS, t) ? t : 'about';
-      } catch (e) { return 'about'; }
-    }
-    function showTab(name, opts) {
-      if (!Object.prototype.hasOwnProperty.call(TABS, name)) name = 'about';
-      tabBtns.forEach((b) => {
-        const on = b.dataset.tab === name;
-        b.setAttribute('aria-selected', String(on));
-        b.tabIndex = on ? 0 : -1;
-        if (on && opts && opts.focus) b.focus({ preventScroll: true });
-      });
-      panels.forEach((p) => { p.hidden = p.id !== 'tab-' + name; });
-      $('#rules-title').textContent = TABS[name];
-      $('#rules-body').setAttribute('aria-label', TABS[name]);
-      $('#rules-body').scrollTop = 0;
-      try { window.localStorage.setItem(TAB_KEY, name); } catch (e) { /* ignore */ }
-    }
-    tabBtns.forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
-    $('#rules-tabs').addEventListener('keydown', (e) => {
-      const i = tabBtns.indexOf(document.activeElement);
-      if (i < 0) return;
-      let n = -1;
-      if (e.key === 'ArrowRight') n = (i + 1) % tabBtns.length;
-      else if (e.key === 'ArrowLeft') n = (i + tabBtns.length - 1) % tabBtns.length;
-      else if (e.key === 'Home') n = 0;
-      else if (e.key === 'End') n = tabBtns.length - 1;
-      if (n < 0) return;
-      e.preventDefault();
-      showTab(tabBtns[n].dataset.tab, { focus: true });
-    });
-    // Links inside the text that jump to another tab (for example "rules").
-    $('#rules-body').addEventListener('click', (e) => {
-      const a = e.target.closest('a.tab-link');
-      if (!a) return;
-      e.preventDefault();
-      showTab(a.dataset.tab);
-    });
-
-    // FAQs: the email address is only put together when asked for, so it is not sitting in the page for bots to harvest.
-    $('#reveal-email').addEventListener('click', () => {
-      const addr = ['support', 'playclubs.net'].join('@');
-      const a = document.createElement('a');
-      a.href = 'mailto:' + addr + '?subject=' + encodeURIComponent('Clubs');
-      a.textContent = addr;
-      const slot = $('#email-slot');
-      slot.textContent = '';
-      slot.appendChild(a);
-      $('#reveal-email').hidden = true;
-    });
-
-    // Donate: stays switched off until a real https link is put in the button's href in index.html.
-    const donate = $('#donate-link');
-    if (!/^https:\/\//.test(donate.getAttribute('href') || '')) {
-      donate.setAttribute('aria-disabled', 'true');
-      donate.title = 'Donation link coming soon';
-      donate.addEventListener('click', (e) => e.preventDefault());
-    }
-
-    const rules = wireDialog('#rules-layer', '#rules-btn', '#rules-close', () => {
-      showTab(savedTab());
-    });
-    UI.openRules = rules.open;
-    UI.closeRules = rules.close;
-
-    // Open the help dialog on a given tab and scroll to an element in it (used by the "Enjoying the game?" dialog to point at the contact details).
-    UI.openHelpAt = function (tab, anchorId) {
-      rules.open();
-      showTab(tab);
-      const body = $('#rules-body');
-      const target = anchorId ? document.getElementById(anchorId) : null;
-      if (target) body.scrollTop = target.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8;
+    // The About, Rules, FAQs, Support and Privacy sections live below the game (see nav.js). The "Enjoying the game?" dialog
+    // uses this to jump to one of them, either a section ("support") or an element inside one ("faq-contact").
+    UI.openHelpAt = function (section, anchorId) {
+      if (window.ClubsNav) window.ClubsNav.go(anchorId || section);
     };
   }
 
@@ -547,27 +465,24 @@
   }
 
   // "Enjoying the game?": shown once, at the start of the third game. Resolves when the player taps Keep playing.
-  // The tip button copies its link from the About tab's button, so that is the one place the link is set.
+  // The tip button closes the dialog and scrolls to the Support section below the game.
   UI.showEnjoyDialog = function () {
-    const donate = $('#donate-link');
-    const href = donate ? donate.getAttribute('href') || '' : '';
-    const tip = /^https:\/\//.test(href)
-      ? '<p>Clubs is free to play and has no ads. If you enjoy it, a small contribution will help keep it online. Tips are voluntary and only support the game.</p>' +
-        '<p class="enjoy-actions"><a class="btn tip-btn" href="' + href + '" target="_blank" rel="noopener noreferrer">' + (donate.textContent || 'Leave a tip!') + '</a></p>'
-      : '';
     const html =
       '<div class="enjoy">' +
       '<h3 class="sheet-title">Enjoying the game?</h3>' +
-      tip +
-      '<p class="enjoy-note">To leave feedback, tap the help (?) button and scroll to the bottom of <a href="#faq-contact" class="enjoy-faq">FAQs</a>.</p>' +
+      '<p>Clubs is free to play and has no ads. If you enjoy it, a small contribution will help keep it online. Tips are voluntary and only support the game.</p>' +
+      '<p class="enjoy-actions"><a class="btn tip-btn enjoy-tip" href="#support">Leave a tip!</a></p>' +
+      '<p class="enjoy-note">To leave feedback, open the menu and go to <a href="#faq-contact" class="enjoy-faq">FAQs</a>.</p>' +
       '<button id="enjoy-continue" class="btn" type="button">Keep playing</button>' +
       '</div>';
     const done = showModal(html, 'enjoy-continue');
-    // The FAQs link closes this dialog and opens the help dialog at "How to get in touch?".
-    $('.enjoy-faq', els.modal).addEventListener('click', (e) => {
-      e.preventDefault();
-      $('#enjoy-continue').click();
-      UI.openHelpAt('faqs', 'faq-contact');
+    // Both links close this dialog and then scroll to the section they point at.
+    $$('.enjoy-tip, .enjoy-faq', els.modal).forEach((link) => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        $('#enjoy-continue').click();
+        UI.openHelpAt(link.classList.contains('enjoy-tip') ? 'support' : 'faqs', link.classList.contains('enjoy-tip') ? 'support' : 'faq-contact');
+      });
     });
     const onKey = (e) => { if (e.key === 'Escape') $('#enjoy-continue').click(); };
     document.addEventListener('keydown', onKey);

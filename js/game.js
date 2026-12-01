@@ -323,15 +323,23 @@
 
   // The preloader (index.html) stays up for a moment so it never just flashes, then fades out and is removed.
   const PRELOAD_MIN_MS = 800;
+  // The page does not scroll while the preloader shows (see html.loading in the CSS). When the preloader is gone,
+  // scrolling is switched on and a link such as playclubs.net/#rules scrolls to its section.
+  function pageReady() {
+    if (window.ClubsNav) window.ClubsNav.ready();
+    else document.documentElement.classList.remove('loading');
+  }
+
   function hidePreloader() {
     const el = document.getElementById('preloader');
-    if (!el) return;
+    if (!el) { pageReady(); return; }
     // Count the minimum from when the preloader was first painted (see index.html), not from the start of the page load.
     const now = window.performance.now();
     const shownFor = now - (typeof window.__preShown === 'number' ? window.__preShown : now);
     const wait = AUTO ? 0 : Math.max(0, PRELOAD_MIN_MS - shownFor);
     setTimeout(() => {
       el.classList.add('done');
+      pageReady();
       setTimeout(() => el.remove(), 600);
     }, wait);
   }
