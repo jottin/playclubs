@@ -11,34 +11,6 @@
   const app = $('#app');
   if (!menuBtn || !menu || !toTop || !app) return;
 
-  // The game is sized from the screen height with the browser bars showing, and keeps that size while the bars slide away
-  // as the page scrolls. The bars are always showing at the very top of the page, so the height is measured again there
-  // (the first layout can report a stale height) and whenever the width changes (rotating the device, resizing a window).
-  let sizedFor = 0;
-  let sizedH = 0;
-  function sizeGame() {
-    const w = root.innerWidth;
-    const atTop = (root.scrollY || 0) <= 0;
-    if (w === sizedFor && !atTop) return;
-    // Ask the browser what 100svh is (the height the page used before), rather than trusting innerHeight,
-    // which some browsers report as the taller screen with the bars hidden.
-    const probe = doc.createElement('div');
-    probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
-    doc.body.appendChild(probe);
-    const h = probe.getBoundingClientRect().height || root.innerHeight;
-    probe.remove();
-    sizedFor = w;
-    if (Math.abs(h - sizedH) < 0.5) return;
-    sizedH = h;
-    doc.documentElement.style.setProperty('--svh', (h / 100) + 'px');
-  }
-  sizeGame();
-  [100, 400, 1200].forEach((ms) => setTimeout(sizeGame, ms));
-  root.addEventListener('load', sizeGame);
-  root.addEventListener('pageshow', sizeGame);
-  root.addEventListener('resize', sizeGame);
-  root.addEventListener('orientationchange', () => setTimeout(sizeGame, 300));
-
   const reduced = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function setMenu(open, refocus) {
