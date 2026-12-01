@@ -16,8 +16,8 @@
   --edge: 20px; /* gap between scorecards and board edge */
 
   /* Card widths. Board cards must fit between the scorecards; hand cards are finger-sized. */
-  --bw: clamp(32px, min((var(--app-w) / 2 - var(--score-w) - 14px) / 1.45, 9.2vh - 8px), 90px);
-  --hw: clamp(46px, min(19vw, (25vh - 74px) / 1.4), 100px);
+  --bw: clamp(32px, min((var(--app-w) / 2 - var(--score-w) - 14px) / 1.45, 9.2svh - 8px), 90px);
+  --hw: clamp(46px, min(19vw, (25svh - 74px) / 1.4), 100px);
   --slot-dx: calc(var(--bw) * 0.65);  /* west / east card offset from centre */
   --slot-dy: calc(var(--bw) * var(--ratio) * 0.45);  /* north / dealer card offset from centre */
 
@@ -380,7 +380,7 @@ button { font: inherit; color: inherit; }
 }
 
 @media (min-width: 551px) {
-  :root { --bw: clamp(32px, min((var(--app-w) / 2 - var(--score-w) - 14px) / 1.45, 10vh - 8px), 120px); }
+  :root { --bw: clamp(32px, min((var(--app-w) / 2 - var(--score-w) - 14px) / 1.45, 10svh - 8px), 120px); }
 }
 
 .scorecard.receive { animation: receive 0.55s ease; }
@@ -399,8 +399,8 @@ button { font: inherit; color: inherit; }
   :root {
     --score-h: 70px !important;
     --edge: 6px;
-    --bw: clamp(30px, min((var(--app-w) / 2 - var(--score-w) - 14px) / 1.45, 7.65vh), 50px);
-    --hw: clamp(40px, (25vh - 54px) / 1.4, 100px); /* hand area is 25% of the height */
+    --bw: clamp(30px, min((var(--app-w) / 2 - var(--score-w) - 14px) / 1.45, 7.65svh), 50px);
+    --hw: clamp(40px, (25svh - 54px) / 1.4, 100px); /* hand area is 25% of the height */
   }
 
   .scorecard { border-radius: 10px; }
@@ -896,11 +896,6 @@ button { font: inherit; color: inherit; }
 .rules-table td.pos { color: var(--good); font-weight: 700; }
 .rules-table td.neg { color: var(--bad); }
 
-@media (max-height: 520px) {
-  .prose p, .prose li { font-size: 13px; line-height: 1.4; margin-bottom: 6px; }
-  .prose h4 { margin-top: 12px; font-size: 14px; }
-}
-
 /* ---------- Sections below the game ---------- */
 
 .prose a { color: #8ab4ff; }
@@ -935,9 +930,7 @@ a.btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; filter: none; }
 
 /* ---------- Book confirmation dialog ---------- */
 
-/* The hand area is only 25% of the screen, so the dialog can be taller than it. Instead of being centred (and
-   cut off) inside the hand area, it sits on the bottom edge and grows upward over the board. The dim backdrop
-   stays on the hand area; the dialog is a solid panel, so it reads fine where it overlaps the felt. */
+/* The hand area is only 25% of the screen and the dialog can be taller to avoid cropping. */
 #book-layer {
   background: none;
   align-items: end;
@@ -1153,7 +1146,7 @@ a.support-opt:hover { border-color: #178c4e; }
 }
 @media (min-width: 1181px) {
   #menu-btn, #site-menu { right: calc((100% - 1180px) / 2 + 20px); }
-  #to-top { right: calc((100% - 1180px) / 2 + 20px) !important; }
+  #to-top { right: calc((100% - 1180px) / 2 + 20px); }
 }
-/* While a dialog is up the page stays on the game, so the way down is hidden */
+/* While a dialog is open, the page stays on the game and stuff below is hidden. */
 html:has(.layer.full.show) #menu-btn, html:has(.layer.full.show) #site-menu, html:has(.layer.full.show) #to-top { display: none; }
