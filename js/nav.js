@@ -11,6 +11,37 @@
   const app = $('#app');
   if (!menuBtn || !menu || !toTop || !app) return;
 
+  // Phone and tablet browsers (Chrome on iOS in particular) make the page taller as their toolbars slide away while you
+  // scroll, which would resize the game. At the top of the page the game is sized by the CSS as usual. When scrolling
+  // starts, the height it is showing at that moment is kept (--svh) until you are back at the top, or turn the device.
+  if (root.matchMedia && root.matchMedia('(pointer: coarse)').matches) {
+    const rootStyle = doc.documentElement.style;
+    let shown = 0;  // height of the game while sized by the CSS at the top of the page
+    let shownW = 0;
+    let frozen = false;
+    const release = () => { rootStyle.removeProperty('--svh'); frozen = false; };
+    const track = () => {
+      const w = root.innerWidth;
+      if ((root.scrollY || 0) <= 0) {
+        if (frozen) release();
+        shown = app.getBoundingClientRect().height;
+        shownW = w;
+      } else if (frozen && w !== shownW) {
+        release();   // the device was turned while scrolled; the next scroll measures again
+        shown = 0;
+      } else if (!frozen && shown && w === shownW) {
+        rootStyle.setProperty('--svh', (shown / 100) + 'px');
+        frozen = true;
+      }
+    };
+    root.addEventListener('scroll', track, { passive: true });
+    root.addEventListener('resize', track);
+    root.addEventListener('orientationchange', () => setTimeout(track, 300));
+    root.addEventListener('pageshow', track);
+    track();
+    [150, 600, 1500].forEach((ms) => setTimeout(track, ms));
+  }
+
   const reduced = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function setMenu(open, refocus) {
@@ -111,23 +142,3 @@
 
   root.ClubsNav = { go: go, ready: ready };
 })(window);
-
-// TEMPORARY DEBUG READOUT - remove before shipping
-(function () {
-  const d = document.createElement('div');
-  d.style.cssText = 'position:fixed;left:6px;top:6px;z-index:9999;padding:6px 8px;background:#000d;color:#0f0;font:11px/1.3 monospace;pointer-events:none;white-space:pre';
-  document.body.appendChild(d);
-  const unit = (u) => { const p = document.createElement('div'); p.style.cssText = 'position:fixed;top:0;width:0;visibility:hidden;height:100' + u; document.body.appendChild(p); const h = Math.round(p.getBoundingClientRect().height); p.remove(); return h; };
-  const upd = () => {
-    const v = window.visualViewport, a = document.getElementById('app').getBoundingClientRect();
-    d.textContent = 'inner ' + innerWidth + 'x' + innerHeight + '  screen ' + screen.width + 'x' + screen.height +
-      '\nsvh ' + unit('svh') + '  lvh ' + unit('lvh') + '  dvh ' + unit('dvh') + '  vh ' + unit('vh') +
-      '\nvv ' + Math.round(v.width) + 'x' + Math.round(v.height) + ' scale ' + v.scale.toFixed(2) +
-      '\n--svh ' + getComputedStyle(document.documentElement).getPropertyValue('--svh') + '  app ' + Math.round(a.height) + ' top ' + Math.round(a.top) +
-      '\nscrollY ' + Math.round(scrollY) + '  t ' + Math.round(performance.now());
-  };
-  ['scroll', 'resize', 'orientationchange', 'load', 'pageshow'].forEach((e) => addEventListener(e, upd));
-  visualViewport.addEventListener('resize', upd);
-  setInterval(upd, 500);
-  upd();
-})();
