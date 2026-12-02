@@ -7,7 +7,7 @@
 ========================================================================== */
 
 :root {
-  --svh: 1svh; /* 1% of the screen height; nav.js sets it in px at load so it stays steady when the browser bars hide */
+  --svh: 1svh; /* 1% of the screen height and nav.js holds it while a phone or tablet is scrolled */
   --app-w: min(100vw, 1180px);
   --ratio: 1.4;  /* card height / width */
 
@@ -940,7 +940,7 @@ a.btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; filter: none; }
 }
 
 #book-layer .dialog {
-  max-height: calc(100dvh - 16px);
+  max-height: calc(100svh - 16px);
   overflow: auto;
 }
 
@@ -1136,8 +1136,9 @@ a.support-opt:hover { border-color: #178c4e; }
   cursor: pointer;
 }
 #to-top svg {
-  width: 22px;
+  margin-top: -2px;
   height: 22px;
+  width: 22px;
 }
 @media (max-height: 520px) {
   #site-menu a { padding: 7px 14px; font-size: 14px; }
