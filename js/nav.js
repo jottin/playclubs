@@ -12,34 +12,35 @@
   if (!menuBtn || !menu || !toTop || !app) return;
 
   // Phone and tablet browsers (Chrome on iOS in particular) make the page taller as their toolbars slide away while you
-  // scroll, which would resize the game. At the top of the page the game is sized by the CSS as usual. When scrolling
-  // starts, the height it is showing at that moment is kept (--svh) until you are back at the top, or turn the device.
+  // scroll, which would resize the game. At the top of the page the game is sized by the CSS as usual. Once the page is
+  // scrolled, the smallest height the browser has reported (the one with the toolbars showing) is kept in --svh, and it is
+  // let go again at the top of the page or when the device is turned. Chrome can report a taller height for a moment
+  // when the page first loads, so the kept height only ever goes down, and corrects itself when the real one arrives.
   if (root.matchMedia && root.matchMedia('(pointer: coarse)').matches) {
     const rootStyle = doc.documentElement.style;
-    let shown = 0;  // height of the game while sized by the CSS at the top of the page
-    let shownW = 0;
+    let base = 0;   // smallest window height seen since the page was last at the top
+    let baseW = 0;
     let frozen = false;
     const release = () => { rootStyle.removeProperty('--svh'); frozen = false; };
     const track = () => {
       const w = root.innerWidth;
+      const h = root.innerHeight;
+      if (h < 200) return;
+      if (w !== baseW) { baseW = w; base = h; if (frozen) release(); } // first call, or the device was turned
       if ((root.scrollY || 0) <= 0) {
+        base = h;
         if (frozen) release();
-        shown = app.getBoundingClientRect().height;
-        shownW = w;
-      } else if (frozen && w !== shownW) {
-        release();   // the device was turned while scrolled; the next scroll measures again
-        shown = 0;
-      } else if (!frozen && shown && w === shownW) {
-        rootStyle.setProperty('--svh', (shown / 100) + 'px');
-        frozen = true;
+        return;
       }
+      if (h < base) base = h;
+      rootStyle.setProperty('--svh', (base / 100) + 'px');
+      frozen = true;
     };
     root.addEventListener('scroll', track, { passive: true });
     root.addEventListener('resize', track);
     root.addEventListener('orientationchange', () => setTimeout(track, 300));
     root.addEventListener('pageshow', track);
     track();
-    [150, 600, 1500].forEach((ms) => setTimeout(track, ms));
   }
 
   const reduced = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
