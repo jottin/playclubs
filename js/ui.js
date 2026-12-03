@@ -137,7 +137,7 @@
     S.onChange(render);
 
     // The About, Rules, FAQs, Support and Privacy sections live below the game (see nav.js). The "Enjoying the game?" dialog
-    // uses this to jump to one of them, either a section ("support") or an element inside one ("faq-contact").
+    // uses this to jump to one of them, either a section ("leave-tip") or an element inside one ("faq-contact").
     UI.openHelpAt = function (section, anchorId) {
       if (window.ClubsNav) window.ClubsNav.go(anchorId || section);
     };
@@ -465,14 +465,14 @@
   }
 
   // "Enjoying the game?": shown once, at the start of the third game. Resolves when the player taps Keep playing.
-  // The tip button closes the dialog and scrolls to the Support section below the game.
+  // The tip button closes the dialog and scrolls to the Leave a Tip section below the game.
   UI.showEnjoyDialog = function () {
     const html =
       '<div class="enjoy">' +
       '<h3 class="sheet-title">Enjoying the game?</h3>' +
-      '<p>Clubs is free to play and has no ads. If you enjoy it, a small contribution will help keep it online. Tips are voluntary and only support the game.</p>' +
-      '<p class="enjoy-actions"><a class="btn tip-btn enjoy-tip" href="#support">Leave a tip!</a></p>' +
-      '<p class="enjoy-note">To leave feedback, open the menu and go to <a href="#faq-contact" class="enjoy-faq">FAQs</a>.</p>' +
+      '<p>Clubs is free to play and has no ads. If you enjoy it, a small contribution helps keep it online and new features in development. Tips are voluntary and only support the game.</p>' +
+      '<p class="enjoy-actions"><a class="btn tip-btn enjoy-tip" href="#leave-tip">Leave a tip!</a></p>' +
+      '<p class="enjoy-note">To leave feedback, navigate to the bottom of <a href="#faq-contact" class="enjoy-faq">FAQs</a>.</p>' +
       '<button id="enjoy-continue" class="btn" type="button">Keep playing</button>' +
       '</div>';
     const done = showModal(html, 'enjoy-continue');
@@ -481,7 +481,7 @@
       link.addEventListener('click', (e) => {
         e.preventDefault();
         $('#enjoy-continue').click();
-        UI.openHelpAt(link.classList.contains('enjoy-tip') ? 'support' : 'faqs', link.classList.contains('enjoy-tip') ? 'support' : 'faq-contact');
+        UI.openHelpAt(link.classList.contains('enjoy-tip') ? 'leave-tip' : 'faqs', link.classList.contains('enjoy-tip') ? 'leave-tip' : 'faq-contact');
       });
     });
     const onKey = (e) => { if (e.key === 'Escape') $('#enjoy-continue').click(); };
