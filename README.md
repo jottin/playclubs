@@ -1,7 +1,7 @@
-# Clubs (playclubs.net) - Version 1, Milestone 9
-(in-game rules dialog, sound effects, sound switch in settings)
+# Clubs (playclubs.net) - Version 2
+(one page: the game, a menu, and the About, Rules, FAQs, Leave a Tip and Privacy sections below it)
 
-Clubs is a trick-taking card game in which club cards decide the score. In a game where you face off against 3 opponents, all 4 players fight to win points. Points can be won or lost through each round as players hit or miss their safe zones. End the round inside your zone to win points—miss it, and every club costs you!
+Clubs is a trick-taking card game in which club cards decide the score. In a standard game where you face off against 3 opponents, all 4 players start their score at 100 and fight to win points. Points can be won or lost through each round as players hit or miss their safe zones. End the round inside your zone to win points. Miss it, and every club costs you!
 
 A 4-player card game: you (the Dealer) against three AI opponents (West, North, East).
 Plain HTML, CSS and JavaScript. No build step, no dependencies.
@@ -19,15 +19,20 @@ npm run build:single   # writes dist/clubs.html, one self-contained file
 ## Project layout
 
 ```
-index.html        page structure + SVG suit icons
+index.html        the game, the page sections below it (About, Rules, FAQs, Leave a Tip, Privacy), SVG suit icons
 css/styles.css    all styling; layout sizes come from the variables at the top
 js/rules.js       pure rules: deck, dealing, follow-suit, book winner, zone rotation, scoring, rankings
+js/names.js       player names picked at random for every game
 js/settings.js    player settings (confirmation and tips, sound, Expert Mode) saved in localStorage
 js/sound.js       sound effects made live with Web Audio (no audio files)
 js/ai.js          opponent card choice (plays toward the safe zone it was issued)
 js/engine.js      game state machine (rounds, safe zones, books, leaders). No DOM.
 js/ui.js          rendering, card animations, dialogs, tooltips. No rules.
 js/game.js        glue: runs the timing sequence between engine and UI
+js/nav.js         menu, links to the page sections, Back to the game button (see "Page sections and menu")
+js/pwa.js         registers the offline service worker (https or localhost only)
+sw.js             service worker: network first, saved copy only when offline (bump CACHE on every release)
+manifest.webmanifest, icons/, favicon.svg, og-image.png   home-screen app, icons and share preview
 tests/            node:test suites, including 300 simulated full games
 tools/            single-file build and the self-play simulator
 ```
@@ -55,14 +60,14 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
    a safe zone: **0-2**, **3-4** or **5-6** clubs, and one player has **no zone**. In round 1 the Dealer has no zone,
    West gets 0-2, North 3-4 and East 5-6. The pattern moves one seat clockwise each round (round 2: West has no
    zone, North 0-2, East 3-4, Dealer 5-6), so over four rounds every player holds each zone once and sits one
-   round out with no zone. Zones show on every scorecard ("Zone 3-4 - Won: 1"). Only the four-player game is defined
-   so far (`zonesForRound` in `rules.js`); 3 and 5 players are still to be decided.
-5. **Scoring (Milestone 6).** Every club you win is worth 10 points. Everyone starts a game on 100 points. A game is always
+   round out with no zone. Zones show on every scorecard ("Zone 3-4 - Won: 1"). The game is always four players
+   (`zonesForRound` in `rules.js`).
+5. **Scoring.** Every club you win is worth 10 points. Everyone starts a game on 100 points. A game is always
    4 rounds. Beginner plays one game; Expert Mode plays two, each starting everyone back on 100, and the highest total wins (the two game scores
    added up, see Settings). Rewards grow as the zone gets harder to hit:
    - Zone **0-2**: finish with no clubs **+20**, or with 1 or 2 clubs **+10**.
    - Zone **3-4**: finish with 3 or 4 clubs **+30**.
-   - Zone **5-6**: finish with 5 or 6 clubs **+50**. (M9: 7 clubs now misses the zone and costs 70.)
+   - Zone **5-6**: finish with 5 or 6 clubs **+50**. 7 clubs misses the zone and costs 70.
    - Otherwise every club you won costs **10** points. Winning no clubs never costs anything.
    - No zone: every club you win costs 10 points (the same, without the safety net). Winning no clubs scores 0.
    Examples: 0-2 / won 0 = +20, 0-2 / won 2 = +10, 0-2 / won 3 = -30, 3-4 / won 4 = +30, 3-4 / won 0 = 0,
@@ -89,24 +94,24 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
   or fewer so it fits the scorecard. `R.setPlayerNames` pushes them into `SEAT_NAME` / `SEAT_TITLE`, which
   every dialog and scoreboard reads ("Name (You)" for the human). `SEAT_SHORT` holds the plain names for the south scorecard and the "Your Hand (Name)" label. With `?seed=N` the names are reproducible too.
 
-## Zone badge (7)
+## Zone badge
 
 A small target icon (`#s-zone` in the sprite, `.zone-badge` in the CSS) sits on the top-right corner of every scorecard
 that holds a safe zone this round, so there are always three on the board (the player with no zone has none). It
 pops on as each zone is issued and is driven by `data-zone` on the scorecard. Whether a player is currently inside
 their zone is still shown by the green zone text and the check mark.
 
-## Status area (7)
+## Status area
 
-`#status` is a full-board overlay holding one div per item: `#status-brand` (playclubs v1), `#status-round`,
+`#status` is a full-board overlay holding one div per item: `#status-brand` (the brand and version label), `#status-round`,
 `#status-book`, `#status-lead` and `#status-zone`. By default the brand sits top-left and the other four stack
 bottom-left. To move any item to a corner, add one class to its div in `index.html`: `at-tl`, `at-tr`, `at-bl` or
 `at-br` (see "Status area" in `css/styles.css`; `--status-edge` sets the margin). An item with no text hides itself.
 `UI.setStatus({round, book, lead, zone})` fills them; a plain string goes to "lead".
 
-## Settings (9)
+## Settings
 
-The "Settings" button (top-right of the board, `#settings-btn`) opens a dialog (`#settings-layer`); the game pauses while it is open.
+The "Settings" button (bottom-right of the board, `#settings-btn`) opens a dialog (`#settings-layer`); the game pauses while it is open.
 Close with the button, Esc or a tap outside. Values are saved in localStorage (`js/settings.js`) when the browser allows it.
 
 - **Confirmation and Tips** (on/off switch): shows the dialog after each book and the two hand-area tooltips ("Please wait for your turn." and the follow-suit message). Off skips the dialog (the cards just pause, then slide to the winner) and hides both tooltips. It is independent of the mode.
@@ -127,19 +132,33 @@ Close with the button, Esc or a tap outside. Values are saved in localStorage (`
     (25% is even) and about 32% at 2.
   - Settings saved by older builds are migrated: Hard Mode on (or old slider level 3) becomes Expert Mode on; everything else becomes off.
 
-## Rules dialog (9)
+## Page sections and menu
 
-A round "?" button (`#rules-btn`, bottom-right of the board, same look as Settings) opens the rules (`#rules-layer`). The game pauses
-while it is open. The title and the Close button stay in view and only the text between them (`#rules-body`) scrolls. The rules are
-plain HTML inside `index.html`, written for the four-player game; edit them there. Close with the button, Esc or a tap outside.
+Everything is on the one `index.html`, so moving around the page never restarts a game. Under the game (`#app`) sits `#site`, holding
+five cards: `#about`, `#rules`, `#faqs`, `#leave-tip` and `#privacy`. The copy is plain HTML in `index.html`; edit it there.
+The rules and FAQs are also kept in the "Clubs Official Game Rules" doc and PDF, which have to be updated by hand to match.
 
-## Deal button (9)
+- **Menu.** `#menu-btn` (fixed, top-right) opens `#site-menu`, whose links are `#about`, `#rules`, `#faqs`, `#leave-tip`, `#privacy` and `#top` (the game).
+  Any link to a place on the page (the menu, the "rules" links in the text, the tip buttons) scrolls there; `js/nav.js` does the scrolling and puts the section in the
+  address (`playclubs.net/#rules`) without adding history entries. A link to a section loads the page and scrolls there once the preloader is gone (`ClubsNav.ready()`, called by `game.js`).
+- **Back to the game.** `#to-top` (fixed, bottom-right) appears once the game has scrolled out of view and scrolls back to it.
+- **Dialogs.** While a full-screen dialog is open (`.layer.full`: settings, round summary, final scoreboard, "Enjoying the game?") the menu and Back button are hidden, the page cannot scroll,
+  and section links are ignored; if a dialog opens while the page is scrolled down, the page goes back to the game. The book confirmation sits over the hand area only (`#book-layer`), so it does not lock anything.
+- **Preloader.** `html.loading` stops the page scrolling until `game.js` calls `ClubsNav.ready()`.
+- **Wide screens.** Above 1180px the menu and Back buttons line up with the board column (see the end of `css/styles.css`).
+- **Steady height on touch devices.** Phone and tablet browsers (Chrome on iOS in particular) make the window taller while the toolbars slide away during scrolling, which would resize the game.
+  The game is sized from `--svh` (`1svh` by default). On touch screens (`pointer: coarse`) `nav.js` sets `--svh` in pixels while the page is scrolled, using the smallest window height seen,
+  and removes it again at the top of the page or when the device is turned.
+- **Email address.** The FAQs address is only put together when "Show email address" is tapped, so it is not in the page for bots to read.
+- **"Enjoying the game?"** (`UI.showEnjoyDialog`) shows once, at the start of the third game (after two finished games, in either mode). Its tip button and FAQs link close it and then scroll to `#leave-tip` and `#faq-contact`.
+
+## Deal button
 
 Each game waits at a **Deal** button (`#deal-btn`, centred in the hand area, which is empty until the cards are dealt) before the first
 round is dealt, so a tap always comes before the first sound and browsers allow audio from the start. It also gives you a moment to
 change Settings before a game begins. `?auto=1` presses it for you.
 
-## Sound effects (9)
+## Sound effects
 
 `js/sound.js` builds the three effects from filtered noise with the Web Audio API, so there are no audio files and it works from file://:
 
@@ -158,7 +177,7 @@ edit its recipe or `Sound.LEVEL` / `Sound.TRIM` in `sound.js`. `sounds-preview/*
 `node tools/simulate.js [--games N] [--random N]` (`--random` = random plays per computer player per round, as in Beginner) plays thousands of full games and reports, for each slot, the average points per round and
 how often the zone is hit, plus the spread of final scores, ties and seat fairness. The AI plays each card toward
 its zone (or just avoids clubs with none) and ignores everyone else's. Measured with 8000 games, average points
-per round: 0-2 -0.5 (hit 71%), 3-4 -2.0 (hit 33%), 5+ -1.8 (hit 13%), no zone -13.7 (these were measured before M7's x10 scoring and the 5-6 change). With the 5-6 zone (3000 games, points per
+per round: 0-2 -0.5 (hit 71%), 3-4 -2.0 (hit 33%), 5+ -1.8 (hit 13%), no zone -13.7 (these were measured before the x10 scoring and the 5-6 change). With the 5-6 zone (3000 games, points per
 round): 0-2 -1.8 (hit 69%), 3-4 -2.3 (hit 30%), 5-6 -7.3 (hit 9%, was -3.1 and 12% as 5+), no zone -14.8. 5-6 is now clearly the hardest zone; if it
 feels too harsh, raise its `reward` in `ZONES` (`rules.js`). With the 100-point cap (2000 games): average final 88 (sd 39), first-to-last gap 80
 (110 without the cap), a tie for first about 15%, and each seat wins about a quarter of the games. A player is sent
@@ -171,6 +190,6 @@ In comparison tests (computer players unaware of the cap), the player in last pl
 Wrap with Capacitor (`npm i @capacitor/core @capacitor/cli`, `npx cap init`, point `webDir` at this
 folder or a copy of it). The viewport meta, safe-area insets and touch handling are already in place.
 
-## Felt texture (9)
+## Felt texture
 
 The green felt is an embeddable SVG image that is designed to be used as a repeatable pattern having no seams or visual areas of repetition. The back of playing cards are also designed having an embeddable svg pattern.

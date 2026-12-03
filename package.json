@@ -1,7 +1,7 @@
 {
   "name": "clubs-card-game",
   "version": "0.9.0",
-  "description": "Clubs - a 4-player trick-avoidance card game (Milestone 9: rules dialog, sound effects). Plain HTML, CSS and JavaScript.",
+  "description": "Clubs - a 4-player trick-avoidance card game (version 2). Plain HTML, CSS and JavaScript.",
   "private": true,
   "scripts": {
     "start": "npx --yes serve .",
