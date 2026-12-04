@@ -21,7 +21,7 @@ npm run build:single   # writes dist/clubs.html, one self-contained file
 ```
 index.html        the game, the page sections below it (About, Rules, FAQs, Leave a Tip, Privacy), SVG suit icons
 css/styles.css    all styling; layout sizes come from the variables at the top
-js/rules.js       pure rules: deck, dealing, follow-suit, book winner, zone rotation, scoring, rankings
+js/rules.js       pure rules: deck, dealing, follow-suit and the no-club-lead rule, book winner, zone rotation, scoring, rankings
 js/names.js       player names picked at random for every game
 js/settings.js    player settings (confirmation and tips, sound, Expert Mode) saved in localStorage
 js/sound.js       sound effects made live with Web Audio (no audio files)
@@ -56,6 +56,12 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
 2. **Who leads next.** The book winner.
 3. **Round leaders.** West, North, East, then the Dealer (the human player) in round 4
    (`leaderForRound` in `rules.js`). The unmatched-lead rule applies to every suit, clubs included.
+   **No club lead in book 1.** The first book of every round cannot be led with a club: `legalCards(hand, leadSuit,
+   noClubLead)` in `rules.js` drops the clubs when leading with `noClubLead` set. The engine sets it while
+   `state.bookNumber === 0` and passes the same flag to both AIs (`chooseCard`, `chooseCardSearch`), so the human's
+   playable cards and every computer pick follow it. A leader whose whole hand is clubs may still lead one. Clubs can
+   lead every later book, and can still only be played off-suit when you cannot match the leading suit. The tooltip
+   for a blocked club is "Clubs can't lead the start of a round." (`MSG_NO_CLUB_LEAD` in `game.js`).
 4. **Safe zones are issued, not chosen.** There is no bidding. At the start of every round each player is given
    a safe zone: **0-2**, **3-4** or **5-6** clubs, and one player has **no zone**. In round 1 the Dealer has no zone,
    West gets 0-2, North 3-4 and East 5-6. The pattern moves one seat clockwise each round (round 2: West has no
@@ -76,7 +82,7 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
    (`applyCap` in `rules.js`, applied in `finishRound` in `engine.js`). Anything beyond the limit is lost. The scorecard shows the
    round's result first and then the bounce; in the round summary that round's value is shown in blue (the colour key under the table explains it).
    Scoring lives in `scoreZone` (`rules.js`). The AI weighs cards in *clubs* (points / 10): `zoneUtility`.
-6. **Scorecards** show `Zone` and `Won` live (green check while you are inside your zone, red triangle once you have won more than it allows; plain with no zone) plus Score.
+6. **Scorecards** show `Zone` and `Won` live, plus Score. Inside your zone both turn green with a check mark. Over the zone they turn red and the Zone gets a red triangle (up). Short of the zone with at least one club won they turn red and the Zone gets a red triangle (down); with no clubs won yet they stay plain. The Won value never has a triangle. With no zone, only the Won value turns red once a club is won (`refreshZoneState` in `ui.js`, `data-bid-state` in the CSS).
    Round Points appear only in the round summary dialog. The round summary has one line under the table: "X wins the round." (ties name everyone;
    the highest points that round), or "X wins the game." after the last round (the highest total; "X and Y tie for the win." on a tie).
    A colour key follows it: green Inside Zone(+), red Outside Zone(-), blue Bounce(100↺); a round that caused a bounce is blue in the ROUND column.
@@ -114,7 +120,7 @@ bottom-left. To move any item to a corner, add one class to its div in `index.ht
 The "Settings" button (bottom-right of the board, `#settings-btn`) opens a dialog (`#settings-layer`); the game pauses while it is open.
 Close with the button, Esc or a tap outside. Values are saved in localStorage (`js/settings.js`) when the browser allows it.
 
-- **Confirmation and Tips** (on/off switch): shows the dialog after each book and the two hand-area tooltips ("Please wait for your turn." and the follow-suit message). Off skips the dialog (the cards just pause, then slide to the winner) and hides both tooltips. It is independent of the mode.
+- **Confirmation and Tips** (on/off switch): shows the dialog after each book and the hand-area tooltips ("Please wait for your turn.", the follow-suit message, and "Clubs can't lead the start of a round."). Off skips the dialog (the cards just pause, then slide to the winner) and hides the tooltips. It is independent of the mode.
 - **Expert Mode** (on/off switch, off by default) picks the mode (`LEVELS` in `rules.js`; `levelFor(expertMode)`).
   Off = **Beginner**: 1 game of 4 rounds. The computer plays toward its own safe zone using the odds, but each computer player also makes
   `randomPlays` (1) random legal play(s) per round, at a book it does not announce, so a new player can beat it. The human dealer seat is never affected.
