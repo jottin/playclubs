@@ -80,7 +80,7 @@
     }
 
     function legalCards(seat) {
-      return R.legalCards(state.hands[seat], leadSuit());
+      return R.legalCards(state.hands[seat], leadSuit(), state.bookNumber === 0); // the first book of a round: no club lead
     }
 
     function play(seat, cardId) {
@@ -162,6 +162,7 @@
         rng: rng,
         mistakes: level.mistakes,
         utility: R.zoneUtility(state.zones[seat]),
+        noClubLead: state.bookNumber === 0,
       };
       const o = Object.assign({}, level, extra); // `extra` can override the level (used by the simulators)
       if (o.search) {
@@ -171,6 +172,7 @@
         return AI.chooseCardSearch({
           mySeat: seat, hand: base.hand, book: state.book, played: state.played,
           clubsWon: state.clubsWon, zones: state.zones, handSizes: handSizes, rng: rng, samples: o.search,
+          noClubLead: state.bookNumber === 0,
         });
       }
       return AI.chooseCard(Object.assign(base, { mistakes: o.mistakes }));

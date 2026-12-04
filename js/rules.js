@@ -120,8 +120,15 @@
   }
 
   // Must follow the leading suit if possible; otherwise anything (clubs included).
-  function legalCards(hand, leadSuit) {
-    if (!leadSuit) return hand.slice();
+  // Test build: with noClubLead (the first book of a round) the leader may not lead a club, unless the whole hand is clubs.
+  function legalCards(hand, leadSuit, noClubLead) {
+    if (!leadSuit) {
+      if (noClubLead) {
+        const rest = hand.filter((c) => c.suit !== 'clubs');
+        if (rest.length) return rest;
+      }
+      return hand.slice();
+    }
     const follow = hand.filter((c) => c.suit === leadSuit);
     return follow.length ? follow : hand.slice();
   }

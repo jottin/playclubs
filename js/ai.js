@@ -129,7 +129,7 @@
    */
   function chooseCard(ctx) {
     const leadSuit = ctx.book.length ? ctx.book[0].card.suit : null;
-    const legal = R.legalCards(ctx.hand, leadSuit);
+    const legal = R.legalCards(ctx.hand, leadSuit, ctx.noClubLead);
     if (legal.length === 1) return legal[0];
 
     const random = ctx.rng || Math.random;
@@ -163,7 +163,7 @@
     const random = ctx.rng || Math.random;
     const me = ctx.mySeat;
     const leadSuit = ctx.book.length ? ctx.book[0].card.suit : null;
-    const legal = R.legalCards(ctx.hand, leadSuit);
+    const legal = R.legalCards(ctx.hand, leadSuit, ctx.noClubLead);
     if (legal.length === 1) return legal[0];
 
     const known = new Set();

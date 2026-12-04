@@ -197,13 +197,20 @@
   function refreshZoneState(seat) {
     const card = els.cards[seat];
     const zone = card.dataset.zone;
-    if (zone === undefined || zone === 'none') {
+    if (zone === undefined) {
       delete card.dataset.bidState;
       return;
     }
-    const z = R.zoneOf(Number(zone));
     const won = Number(card.dataset.won || 0);
-    card.dataset.bidState = won > z.max ? 'over' : won >= z.min ? 'exact' : 'under';
+    if (zone === 'none') {
+      // no zone: every club costs 10, so only the Won value turns red from the first club (no arrow, the zone is left alone)
+      if (won > 0) card.dataset.bidState = 'deficit';
+      else delete card.dataset.bidState;
+      return;
+    }
+    const z = R.zoneOf(Number(zone));
+    // over the zone: red ▲. In the zone: green ✓. Some clubs won but still short of the zone: red ▼. No clubs yet: neutral.
+    card.dataset.bidState = won > z.max ? 'over' : won >= z.min ? 'exact' : won > 0 ? 'under' : 'waiting';
   }
 
   // zone: 0, 1, 2 or null (no zone this round)
@@ -470,7 +477,7 @@
     const html =
       '<div class="enjoy">' +
       '<h3 class="sheet-title">Enjoying the game?</h3>' +
-      '<p>Clubs is free to play and has no ads. If you enjoy it, a small contribution helps keep it online and new features in development. Tips are voluntary and only support the game.</p>' +
+      '<p>A small contribution helps keep it online and new features in development. Tips only support the game.</p>' +
       '<p class="enjoy-actions"><a class="btn tip-btn enjoy-tip" href="#leave-tip">Leave a tip!</a></p>' +
       '<p class="enjoy-note">To leave feedback, navigate to the bottom of <a href="#faq-contact" class="enjoy-faq">FAQs</a>.</p>' +
       '<button id="enjoy-continue" class="btn" type="button">Keep playing</button>' +

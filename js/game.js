@@ -38,6 +38,7 @@
 
   const MSG_WAIT = 'Please wait for your turn.';
   const MSG_FOLLOW = 'The leading suit must be followed.';
+  const MSG_NO_CLUB_LEAD = 'Clubs can\'t lead the start of a round.'; // test build: the dealer leads book 1 of round 4
 
   let game = null;
   let pendingHuman = null; // { legal:Set, resolve } while it is the dealer's turn
@@ -48,7 +49,11 @@
     // The two hand tooltips follow the "Confirmation and Tips" setting.
     const tips = Settings.get().confirmBooks;
     if (!pendingHuman) return tips ? UI.tooltip(MSG_WAIT, el) : undefined;
-    if (!pendingHuman.legal.has(card.id)) return tips ? UI.tooltip(MSG_FOLLOW, el) : undefined;
+    if (!pendingHuman.legal.has(card.id)) {
+      // leading (nothing on the table yet) means the only blocked cards are the clubs of the first book
+      const leading = game.state.book.length === 0;
+      return tips ? UI.tooltip(leading ? MSG_NO_CLUB_LEAD : MSG_FOLLOW, el) : undefined;
+    }
     const p = pendingHuman;
     pendingHuman = null;
     p.resolve({ card: card, el: el });
