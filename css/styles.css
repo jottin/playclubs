@@ -365,8 +365,11 @@ button { font: inherit; color: inherit; }
 /* Live bid status: neutral while you still need clubs, green when you are exactly on your bid, red once over */
 .scorecard[data-bid-state="exact"] .bidline b { color: var(--good); }
 .scorecard[data-bid-state="over"] .bidline b { color: var(--bad); }
-.scorecard[data-bid-state="exact"] .bidline span::after { content: " \2713"; color: var(--good); font-weight: 700; }
-.scorecard[data-bid-state="over"] .bidline span::after { content: " \25B2"; color: var(--bad); font-size: 0.8em; }
+.scorecard[data-bid-state="exact"] .bidline span:first-of-type::after { content: " \2713"; color: var(--good); font-weight: 700; }
+.scorecard[data-bid-state="over"] .bidline span:first-of-type::after { content: " \25B2"; color: var(--bad); font-size: 0.8em; }
+.scorecard[data-bid-state="under"] .bidline b { color: var(--bad); }
+.scorecard[data-bid-state="under"] .bidline span:first-of-type::after { content: " \25BC"; color: var(--bad); font-size: 0.8em; }
+.scorecard[data-bid-state="deficit"] .bidline b[data-field="won"] { color: var(--bad); }
 .scorecard .bidline span { display: inline-block; white-space: nowrap; }
 .scorecard .bidline span:first-of-type { margin-right: .85em; }
 .scorecard .bidline + p b > span { color: rgba(255, 255, 255, 0.8); font-weight: normal; margin-right: .1em; }
