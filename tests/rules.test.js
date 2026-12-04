@@ -52,6 +52,11 @@ test('must follow suit; clubs are only legal off-suit when the lead suit is miss
   assert.deepEqual(R.legalCards(hand, 'diamonds').length, 3); // void: anything, clubs included
   assert.deepEqual(R.legalCards(hand, 'clubs').map((x) => x.id), ['C9']); // club lead must be followed
   assert.equal(R.legalCards(hand, null).length, 3); // leading: anything
+  // first book of a round: the leader may not lead a club, unless the whole hand is clubs
+  assert.deepEqual(R.legalCards(hand, null, true).map((x) => x.id), hand.filter((x) => x.suit !== 'clubs').map((x) => x.id));
+  const allClubs = [{ id: 'C2', suit: 'clubs', rank: 2 }, { id: 'C5', suit: 'clubs', rank: 5 }];
+  assert.equal(R.legalCards(allClubs, null, true).length, 2);
+  assert.deepEqual(R.legalCards(hand, 'hearts', true).map((x) => x.id), ['H5']); // followers are not affected
 });
 
 test('highest non-club wins even when clubs are in the book', () => {
@@ -517,4 +522,31 @@ test('Beginner: one 4-round game, and overall() is that game\'s score', () => {
   }
   assert.equal(g.state.gameTotals.length, 1);
   assert.deepEqual(g.overall(), g.state.gamePoints);
+});
+
+test('no club lead in book 1 of a round, but clubs can lead every later book', () => {
+  let b1Lead = 0, laterClubLeads = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const g = createGame({ rng: mulberry32(7000 + seed) });
+    while (g.state.phase !== 'game-over') {
+      g.startRound();
+      while (g.state.phase === 'playing') {
+        const n = g.state.bookNumber;
+        for (let i = 0; i < 4; i++) {
+          const seat = g.state.turn;
+          const hand = g.state.hands[seat];
+          const pick = g.aiPick(seat);
+          if (i === 0) {
+            const hadOther = hand.some((c) => c.suit !== 'clubs');
+            if (n === 0) { b1Lead++; assert.ok(!(pick.suit === 'clubs' && hadOther), 'book 1 is never led with a club'); }
+            else if (pick.suit === 'clubs') laterClubLeads++;
+          }
+          g.play(seat, pick.id);
+        }
+        g.completeBook();
+      }
+      g.finishRound();
+    }
+  }
+  assert.ok(b1Lead > 200 && laterClubLeads > 50, 'clubs still lead later books (' + laterClubLeads + ')');
 });
