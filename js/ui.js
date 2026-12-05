@@ -209,9 +209,20 @@
       return;
     }
     const z = R.zoneOf(Number(zone));
-    // over the zone: red ▲. In the zone: green ✓. Some clubs won but still short of the zone: red ▼. No clubs yet: neutral.
-    card.dataset.bidState = won > z.max ? 'over' : won >= z.min ? 'exact' : won > 0 ? 'under' : 'waiting';
+    // over the zone: red \u25B2. In the zone: green \u2713. Some clubs won but still short of the zone: red \u25BC. No clubs yet: neutral.
+    // A zone that allows 0 clubs (0-2) is not green until a club has actually been played into a book this round
+    // (or the round is over), so it does not light up for nothing. Winning clubs inside the zone is green as always.
+    const inZone = won >= z.min && won <= z.max;
+    const live = won > 0 || clubsPlayed > 0 || booksDone >= R.BOOKS_PER_ROUND;
+    card.dataset.bidState = won > z.max ? 'over' : inZone && live ? 'exact' : won > 0 && !inZone ? 'under' : 'waiting';
   }
+  let booksDone = 0; // books finished so far this round
+  let clubsPlayed = 0; // clubs that have been played into a finished book this round
+  UI.setRoundProgress = function (books, clubs) {
+    booksDone = books;
+    clubsPlayed = clubs;
+    R.SEATS.forEach(refreshZoneState);
+  };
 
   // zone: 0, 1, 2 or null (no zone this round)
   UI.setZone = function (seat, zone, animate) {
@@ -233,6 +244,8 @@
       delete card.dataset.zone;
       delete card.dataset.bidState;
       card.dataset.won = '0';
+      booksDone = 0;
+      clubsPlayed = 0;
       $('[data-field="zone"]', card).innerHTML = '&ndash;';
       $('[data-field="won"]', card).textContent = '0';
     });

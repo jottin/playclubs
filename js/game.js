@@ -113,6 +113,8 @@
     const done = game.completeBook();
     await UI.collectBook(done.winner);
     UI.setWon(done.winner, game.state.clubsWon[done.winner], true);
+    const clubsSoFar = R.SEATS.reduce((n, seat) => n + game.state.clubsWon[seat], 0);
+    UI.setRoundProgress(game.state.bookNumber, clubsSoFar); // a 0-2 zone shows green once a club has been played into a book
     return done;
   }
 
@@ -175,6 +177,7 @@
   // Zones are issued, not chosen: reveal them on the scorecards one seat at a time, clockwise from the dealer.
   async function zonePhase() {
     const s = game.state;
+    UI.setRoundProgress(0, 0); // a new round: a 0-2 zone is not green until a club has been played
     const round = roundLabel();
     for (const seat of R.SEATS) {
       UI.setActive(seat);
