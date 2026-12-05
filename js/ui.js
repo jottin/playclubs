@@ -123,7 +123,11 @@
     }, () => {
       // Closed with the mode changed (either way): start over as a fresh game in the new mode. The setting is already saved, so a
       // reload is the cleanest restart (it drops every timer and animation of the game in progress and lands on the Deal button).
-      if (S.get().expertMode !== expertAtOpen) window.location.reload();
+      if (S.get().expertMode !== expertAtOpen) {
+        // Drop any #section from the address first, or the reload would scroll back down to it (nav.js honours the hash on load).
+        try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* ignore */ }
+        window.location.reload();
+      }
     });
     UI.openSettings = dlg.open;
     UI.closeSettings = dlg.close;
