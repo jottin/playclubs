@@ -218,7 +218,8 @@ button { font: inherit; color: inherit; }
 #status-brand { align-items: center; display: flex; flex-flow: row wrap; font-weight: 700; font-size: 1.05em; color: #fffc; }
 #status-brand .brandmark { fill:#fffc; margin: 1px 1px 0 0; height: 18px; width: 18px; }
 #status-brand span { display: flex; }
-#status-brand small { color: #fff9; font-size: .8em; font-weight: normal; margin-top: -2px; }
+#status-brand span > strong { font-weight: inherit; }
+#status-brand small { color: #fff9; font-size: .8em; font-weight: normal; margin-top: -2px; vertical-align: super; }
 #status-round, #status-book { font-size: .9em; }
 #status-zone { display: none; }
 .status-item.at-tl, .status-item.at-tr, .status-item.at-bl, .status-item.at-br { position: absolute; }
@@ -237,6 +238,8 @@ button { font: inherit; color: inherit; }
     --score-h: 100px;
   }
   #status-brand { max-width: min-content; }
+  #status-brand span:has(> strong), #status-brand span > strong:first-of-type { display: block; }
+  #status-brand span > strong:first-of-type { line-height: .8em; margin-top: .3em; }
   #status-brand span:has(svg) { height: 18px; scale: 1.1; }
   #settings-btn::before { scale: 1.2; }
   #settings-btn span, #menu-btn em { display: none; }
@@ -363,13 +366,14 @@ button { font: inherit; color: inherit; }
 }
 
 /* Live bid status: neutral while you still need clubs, green when you are exactly on your bid, red once over */
-.scorecard[data-bid-state="exact"] .bidline b { color: var(--good); }
+.scorecard[data-bid-state="exact"] .bidline b[data-field="zone"] { color: var(--good); }
 .scorecard[data-bid-state="over"] .bidline b { color: var(--bad); }
 .scorecard[data-bid-state="exact"] .bidline span:first-of-type::after { content: " \2713"; color: var(--good); font-weight: 700; }
 .scorecard[data-bid-state="over"] .bidline span:first-of-type::after { content: " \25B2"; color: var(--bad); font-size: 0.8em; }
 .scorecard[data-bid-state="under"] .bidline b { color: var(--bad); }
 .scorecard[data-bid-state="under"] .bidline span:first-of-type::after { content: " \25BC"; color: var(--bad); font-size: 0.8em; }
-.scorecard[data-bid-state="deficit"] .bidline b[data-field="won"] { color: var(--bad); }
+.scorecard[data-bid-state="deficit"] .bidline b[data-field="zone"] { color: var(--bad); }
+.scorecard[data-zone="none"] .bidline span:nth-of-type(2) { opacity: .5; }
 .scorecard .bidline span { display: inline-block; white-space: nowrap; }
 .scorecard .bidline span:first-of-type { margin-right: .85em; }
 .scorecard .bidline + p b > span { color: rgba(255, 255, 255, 0.8); font-weight: normal; margin-right: .1em; }
@@ -691,12 +695,14 @@ button { font: inherit; color: inherit; }
 .sheet-note { color: #fbbf24; font-size: 14px; font-weight: bold; text-wrap: pretty; }
 .score-table { width: 100%; margin: 0 0 14px; border-collapse: separate; border-spacing: 0 10px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .score-table th { padding: 12px 8px 4px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); text-align: right; }
-.score-table td { padding: 12px 6px 4px; text-align: right; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.score-table td { padding: 15px 6px 5px; text-align: right; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.score-table td:has(.zone-ico) { padding-top: 12px; }
 .score-table th:first-child, .score-table td:first-child, .score-table:has(.winner) th:nth-of-type(2) { text-align: left; }
 .score-table:has(.winner) th { border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 10px; }
 .score-table:has(.winner) tr.winner td { border: none; padding-top: 8px; padding-bottom: 10px; }
-.score-table .who { text-align: left; font-weight: 600; }
+.score-table .who { text-align: left; font-weight: 600; white-space: nowrap; }
 .score-table .total { font-weight: 700; color: #fff; }
+.score-table .zone-ico { width: 20px; height: 20px; vertical-align: text-bottom; }
 .score-table tr.winner td {background: rgba(251, 191, 36, 0.12);}
 .score-table tr.winner td:first-child { border-radius: 5px 0 0 5px; }
 .score-table tr.winner td:last-child { border-radius: 0 5px 5px 0; }
@@ -706,6 +712,11 @@ button { font: inherit; color: inherit; }
 .score-table td.over, .score-table td.miss { color: var(--bad); }
 .place { display: inline-block; font-size: .85em; font-weight: 700; color: rgba(255, 255, 255, 0.78); }
 .winner .place { color: #fbbf24; }
+
+@media (max-width: 360px) {
+  .score-table th, .score-table td { padding-left: 3px; padding-right: 3px; }
+  .score-table th { letter-spacing: .04em; font-size: 10px; }
+}
 
 /* ---------- Color key for the round summary + final scoreboard ---------- */
 
@@ -725,7 +736,6 @@ button { font: inherit; color: inherit; }
   left: 0;
   top: 0;
   z-index: 200;
-  max-width: min(260px, 86vw);
   padding: 9px 13px;
   border-radius: 10px;
   background: #f4f5f7;
@@ -737,6 +747,7 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   opacity: 0;
   pointer-events: none;
+  text-wrap: pretty;
   transition: opacity 0.18s ease;
 }
 
@@ -897,7 +908,7 @@ button { font: inherit; color: inherit; }
 .rules-table { width: 100%; margin: 0 0 12px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .rules-table th { padding: 6px 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.2); }
 .rules-table td { padding: 7px 8px; color: rgba(255, 255, 255, 0.85); border-bottom: 1px solid rgba(255, 255, 255, 0.15); }
-.rules-table td.pos { color: var(--good); font-weight: 700; }
+.rules-table td.pos { color: var(--good); }
 .rules-table td.neg { color: var(--bad); }
 
 /* ---------- Sections below the game ---------- */
