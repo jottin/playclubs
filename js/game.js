@@ -160,13 +160,11 @@
 
   /* ---------- safe zones ---------- */
 
-  // Two short status lines about the dealer's own zone, e.g. "Your zone: 0-2" / "Pays +10 to +20".
+  // Two short status lines about the dealer's own zone, e.g. "Your zone: 0-2" / "Pays +30, +20 or +10".
   function zoneLine() {
     const z = game.state.zones.dealer;
     if (z === null) return 'No safe zone\n\u2212' + R.CLUB_POINTS + ' per club won';
-    const info = R.zoneOf(z);
-    const pays = info.zeroReward ? '+' + info.reward + ' to +' + info.zeroReward : '+' + info.reward; // "+10 to +20" for 0-2
-    return 'Your zone: ' + R.zoneLabel(z) + '\nPays ' + pays;
+    return 'Your zone: ' + R.zoneLabel(z) + '\nPays ' + R.zoneReward(z);
   }
 
   // "Ida", "Ida and Ike", "Ida, Ike and Camille"
@@ -182,7 +180,7 @@
     for (const seat of R.SEATS) {
       UI.setActive(seat);
       UI.setStatus({ round: round, book: gameLabel(), lead: 'Issuing safe zones', zone: R.SEAT_NAME[seat] + ': ' + (s.zones[seat] === null ? 'no zone' : R.zoneLabel(s.zones[seat])) });
-      UI.setZone(seat, s.zones[seat], true);
+      UI.setZone(seat, s.zones[seat], true, s.tally[seat]);
       await UI.sleep(450);
     }
     UI.setActive(null);
@@ -196,6 +194,7 @@
     game.startRound();
     const s = game.state;
     UI.clearBoard();
+    if (s.roundIndex % R.ROUNDS === 0) UI.resetTallies(); // a new game: empty tallies
     UI.clearZones();
     UI.renderHand(s.hands.dealer);
     ['west', 'north', 'east'].forEach((seat) => UI.setOppHand(seat, s.hands[seat].length));
@@ -222,8 +221,9 @@
       progress.games += 1; // a game (4 rounds) is finished: Beginner is one per play, Expert Mode two
       saveProgress();
     }
-    // Show what the round produced first; any player who reached 0 or 200 then bounces back to 100.
+    // Show what the round produced first; any player who reached 0 or less then bounces back to 100.
     R.SEATS.forEach((seat) => setGameScore(seat, fin.before[seat], true));
+    R.SEATS.forEach((seat) => UI.setTally(seat, fin.tally[seat], true)); // Won now shows the tally carried into the next round
     await UI.sleep(700);
     const bounced = R.SEATS.filter((seat) => fin.bounces[seat]);
     if (bounced.length) {
@@ -244,10 +244,11 @@
       game: gamesTotal() > 1 ? fin.game + 1 : null, // Expert Mode only: the summary names the game
       rows: R.SEATS.map((seat) => ({
         name: R.SEAT_NAME[seat],
-        zone: R.zoneLabel(fin.zones[seat]),
+        hasZone: fin.zones[seat] !== null,
         won: fin.clubs[seat],
+        over: fin.tally[seat], // the Over count that carries into the next round
         pointsText: fmtPoints(fin.points[seat]),
-        kind: fin.kinds[seat],
+        kind: fin.points[seat] < 0 ? 'miss' : fin.kinds[seat] === 'bonus' ? 'bonus' : '', // red only for a real loss
         total: s.gamePoints[seat],
         bounce: fin.bounces[seat],
       })),
@@ -277,7 +278,7 @@
     const perRound = (seat) =>
       twoGames
         ? s.gameTotals.map((g) => ({ text: String(g[seat]), kind: '' }))
-        : s.history.map((h) => ({ text: fmtPoints(h.points[seat]), kind: h.bounces[seat] ? 'bounce' : h.kinds[seat] === 'bonus' ? 'bonus' : h.kinds[seat] === 'miss' ? 'miss' : '' }));
+        : s.history.map((h) => ({ text: fmtPoints(h.points[seat]), kind: h.bounces[seat] ? 'bounce' : h.kinds[seat] === 'bonus' ? 'bonus' : h.points[seat] < 0 ? 'miss' : '' }));
     const winners = ranked.filter((r) => r.place === 1);
     let headline;
     if (winners.length === 1) {
@@ -304,6 +305,7 @@
     R.setPlayerNames(N.pickNames(R.SEATS, rng)); // four new hurricane names every game; SEATS[0] is the human
     UI.setNames();
     window.__clubs = { game: game }; // for debugging / automated tests
+    UI.resetTallies(); // a fresh game: the Over counts of the last one are gone
     UI.clearZones();
     R.SEATS.forEach((seat) => UI.setScore(seat, 'game', R.START_POINTS, false));
     // Wait for a tap on Deal before the first round (it also lets the browser start audio).

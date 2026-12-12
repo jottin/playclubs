@@ -38,11 +38,12 @@
       book: [],
       bookNumber: 0,
       clubsWon: zeroes(),
+      tally: zeroes(), // seat -> clubs won outside the zone and not yet charged (carries from round to round within a game)
       played: [],
       gamePoints: filled(R.START_POINTS), // the score in the game being played; every 4-round game starts at 100
       gameIndex: 0, // 0 for the first 4-round game, 1 for the second (Expert Mode)
       gameTotals: [], // one { seat: score } entry for every finished game; the final result is the sum of these
-      history: [], // one entry per finished round: { clubs, zones, points, kinds, before, bounces }
+      history: [], // one entry per finished round: { clubs, zones, points, kinds, before, bounces, tallyBefore, tally, penalties }
       lastResult: null,
       randomBooks: {}, // seat -> Set of book numbers (0-6) at which that computer player plays a random legal card this round
     };
@@ -51,7 +52,10 @@
       if (state.phase !== 'setup' && state.phase !== 'between-rounds') throw new Error('Cannot start a round now');
       state.roundIndex++;
       // A new game (every 4 rounds) starts everyone back on 100 points.
-      if (state.roundIndex > 0 && state.roundIndex % R.ROUNDS === 0) state.gamePoints = filled(R.START_POINTS);
+      if (state.roundIndex > 0 && state.roundIndex % R.ROUNDS === 0) {
+        state.gamePoints = filled(R.START_POINTS);
+        state.tally = zeroes(); // and empty tallies
+      }
       state.gameIndex = Math.floor(state.roundIndex / R.ROUNDS);
       state.hands = R.deal(rng).hands;
       state.book = [];
@@ -120,14 +124,16 @@
 
     function finishRound() {
       if (state.phase !== 'round-complete') throw new Error('Round is not finished');
-      const scored = R.scoreRound(state.clubsWon, state.zones);
-      const bounces = {}; // seat -> 'low' | 'high' | null: the 100-point cap rule
+      const tallyBefore = Object.assign({}, state.tally);
+      const scored = R.scoreRound(state.clubsWon, state.zones, state.tally);
+      const bounces = {}; // seat -> 'low' | null: the bounce back to 100 from 0 or less
       const before = {}; // the total the round produced, before any bounce
       R.SEATS.forEach((s) => {
         before[s] = state.gamePoints[s] + scored.points[s];
         const c = R.applyCap(before[s]);
         state.gamePoints[s] = c.total;
         bounces[s] = c.bounce;
+        state.tally[s] = scored.tallies[s];
       });
       const entry = {
         before: before,
@@ -136,6 +142,9 @@
         zones: Object.assign({}, state.zones),
         points: scored.points,
         kinds: scored.kinds,
+        tallyBefore: tallyBefore,
+        tally: Object.assign({}, state.tally), // after the round
+        penalties: scored.penalties,
       };
       entry.game = state.gameIndex;
       state.history.push(entry);

@@ -228,18 +228,64 @@
     R.SEATS.forEach(refreshZoneState);
   };
 
-  // zone: 0, 1, 2 or null (no zone this round)
-  UI.setZone = function (seat, zone, animate) {
+  // Sets a scorecard value's HTML and gives it the little "bump" when it changed.
+  function setField(seat, field, html, animate) {
+    const b = $('[data-field="' + field + '"]', els.cards[seat]);
+    if (b.innerHTML === html) return;
+    b.innerHTML = html;
+    if (animate) {
+      b.classList.remove('bump');
+      void b.offsetWidth;
+      b.classList.add('bump');
+    }
+  }
+  // The label in front of a value ("In-Zone:", "No-Zone:", "Over:") is the text just before the <b>.
+  function setLabel(seat, field, text) {
+    const span = $('[data-field="' + field + '"]', els.cards[seat]).parentNode;
+    if (span.firstChild && span.firstChild.nodeType === 3) span.firstChild.nodeValue = text + '\u00a0';
+  }
+
+  // Each scorecard has two lines of numbers:
+  //   zone holder:  "In-Zone: n" = clubs won this round while still inside the zone (0, 1 or 2; back to 0 with a red arrow once a
+  //                 third club takes the player out of the zone), and "Over: n" = the clubs counted toward the penalty (carries from round to round)
+  //   no zone:      "No-Zone: n" = clubs won this round (each costs 10), and "Over: n" = the held count, untouched this round
+  // zone: 0 or null (no zone this round). tally: the Over count carried into this round.
+  UI.setZone = function (seat, zone, animate, tally) {
     if (animate && window.ClubsSound) window.ClubsSound.play('phip'); // a zone is issued ("no zone" gets the same tick)
-    els.cards[seat].dataset.zone = zone === null ? 'none' : String(zone);
-    UI.setScore(seat, 'zone', R.zoneLabel(zone), animate);
+    const card = els.cards[seat];
+    card.dataset.zone = zone === null ? 'none' : String(zone);
+    card.dataset.won = '0';
+    card.dataset.tally = String(tally || 0);
+    setLabel(seat, 'zone', zone === null ? 'No-Zone:' : 'In-Zone:');
+    setLabel(seat, 'won', 'Over:');
+    setField(seat, 'zone', '0', animate);
+    setField(seat, 'won', String(tally || 0), animate);
     refreshZoneState(seat);
   };
 
+  // won: clubs this player has won so far THIS round.
   UI.setWon = function (seat, won, animate) {
-    els.cards[seat].dataset.won = String(won);
-    UI.setScore(seat, 'won', won, animate);
+    const card = els.cards[seat];
+    card.dataset.won = String(won);
+    const zone = card.dataset.zone === 'none' || card.dataset.zone === undefined ? null : Number(card.dataset.zone);
+    if (zone === null) {
+      setField(seat, 'zone', String(won), animate); // No-Zone: the round's clubs; Over stays as it was
+    } else {
+      const out = won > R.zoneOf(zone).max; // a third club: every club joins the Over count and In-Zone goes back to 0
+      setField(seat, 'zone', out ? '0' : String(won), animate);
+      setField(seat, 'won', String(Number(card.dataset.tally || 0) + (out ? won : 0)), animate);
+    }
     refreshZoneState(seat);
+  };
+
+  // The round is over: Over shows the count that carries into the next round.
+  UI.setTally = function (seat, tally, animate) {
+    els.cards[seat].dataset.tally = String(tally);
+    setField(seat, 'won', String(tally), animate);
+  };
+
+  UI.resetTallies = function () {
+    R.SEATS.forEach((seat) => { delete els.cards[seat].dataset.tally; });
   };
 
   UI.clearZones = function () {
@@ -250,8 +296,10 @@
       card.dataset.won = '0';
       booksDone = 0;
       clubsPlayed = 0;
+      setLabel(seat, 'zone', 'Zone:');
+      setLabel(seat, 'won', 'Over:');
       $('[data-field="zone"]', card).innerHTML = '&ndash;';
-      $('[data-field="won"]', card).textContent = '0';
+      $('[data-field="won"]', card).textContent = card.dataset.tally || '0';
     });
   };
 
@@ -515,25 +563,28 @@
   };
 
   // Colour key for the round points: green inside the zone, red outside it, blue when the round caused a bounce back to 100.
+  // The scorecard's little target, shown after the name of each player who held the 0-2 zone.
+  const ZONE_ICON = '<svg class="zone-ico" aria-hidden="true"><use href="#s-zone"/></svg>';
+
   const LEGEND =
     '<p class="sheet-legend">' +
-    '<span><b class="sw inside">\u25CF</b>: Inside Zone(+)</span>' +
-    '<span><b class="sw outside">\u25CF</b>: Outside Zone(-)</span>' +
-    '<span><b class="sw bounce">\u25CF</b>: Bounce(100\u21BA)</span>' +
+    '<span><b class="sw inside">(+)</b>: In-Zone</span>' +
+    '<span><b class="sw outside">(\u2212)</b>: No-Zone or Over</span>' +
+    '<span><b class="sw bounce">(\u21BA)</b>: Bounce to 100</span>' +
     '</p>';
 
   UI.showRoundSummary = function (d) {
     const rows = d.rows
       .map(
         (r) =>
-          '<tr><td class="who">' + r.name + '</td><td>' + r.zone + '</td><td>' + r.won +
+          '<tr><td class="who">' + r.name + (r.hasZone ? ZONE_ICON : '') + '</td><td>' + r.won + '</td><td>' + (r.hasZone ? r.over : '-') +
           '</td><td class="' + (r.bounce ? 'bounce' : r.kind) + '">' + r.pointsText + '</td><td class="total">' + r.total + (r.bounce ? ' \u21ba' : '') + '</td></tr>'
       )
       .join('');
     const html =
       '<h3 class="sheet-title">Round ' + d.round + (d.game ? ' of game ' + d.game : '') + ' complete</h3>' +
-      '<p class="sheet-sub">Inside zones: 0-2 (1-2 pays +10, 0 pays +20), 3-4 pays +30, 5-6 pays +50. Outside zones: each club costs -10 points. Bounce back to 100(\u21ba): 0 or 200 points scored in a round.</p>' +
-      '<table class="score-table"><thead><tr><th>Player</th><th>Zone</th><th>Won</th><th>Round</th><th>' + (d.game ? 'Game ' + d.game : 'Game') + '</th></tr></thead><tbody>' +
+      '<p class="sheet-sub">In-Zone: 0 clubs earns +30, 1 club earns +20, 2 clubs earns +10, and 6 clubs over costs -30.</p>' +
+      '<table class="score-table"><thead><tr><th>Player</th><th>Zone</th><th>Over</th><th>Round</th><th>' + (d.game ? 'Game ' + d.game : 'Game') + '</th></tr></thead><tbody>' +
       rows + '</tbody></table>' +
       (d.note ? '<p class="sheet-note">' + d.note + '</p>' : '') +
       LEGEND +

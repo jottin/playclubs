@@ -172,27 +172,26 @@
   }
 
   /*
-   * Safe zones and scoring (Milestone 6).
-   * Nobody bids: at the start of each round every player is ISSUED a safe zone, and one player gets none.
-   * Every club you win is worth 10 points, and everyone starts the game with 100.
-   *   zone 0-2   finish with no clubs  +20   |   finish with 1 or 2 clubs  +10
-   *   zone 3-4   finish with 3 or 4 clubs  +30
-   *   zone 5-6   finish with 5 or 6 clubs  +50   (7 clubs misses the zone and costs 70)
-   *   anything else: every club you won costs 10 points (winning no clubs is free)
-   *   no zone this round: every club you won costs 10 points (the same, without the safety net)
+   * Safe zone and scoring (version 3).
+   * Nobody bids: at the start of each round every player but one is ISSUED the same safe zone, 0-2, and one player gets none.
+   * Everyone starts the game with 100 points.
+   *   zone 0-2   finish with no clubs  +30   |   1 club  +20   |   2 clubs  +10
+   *   more than 2 clubs: out of the zone. No points that round, and every club won is added to the player's TALLY (the "Won" count
+   *   on the scorecard), which carries from round to round within a game. Each time the tally reaches 6 the player loses 30 points
+   *   at the end of that round and the tally drops by 6 (a round that reaches 12 costs 60).
+   *   no zone this round: every club you won costs 10 points (no tally, no safety net)
+   * A game total that reaches 0 or less bounces back to 100 (there is no upper limit to bounce from: nobody can reach 200).
    * The player with the MOST points after the last round wins.
-   * Zones are numbered 0 (0-2), 1 (3-4) and 2 (5-6); a player with no zone has zone null.
+   * A new game (Expert Mode has two) starts everyone on 100 points with empty tallies.
+   * A player with no zone has zone null; the one zone is numbered 0.
    */
   const CLUB_POINTS = 10;
   const START_POINTS = 100;
-  // The 100-point cap rule: a total that reaches CAP_LOW or below, or CAP_HIGH or above, goes straight back to START_POINTS.
-  const CAP_LOW = 0;
-  const CAP_HIGH = 200;
-  const ZONES = [
-    { id: 0, min: 0, max: 2, label: '0-2', reward: 10, zeroReward: 20 },
-    { id: 1, min: 3, max: 4, label: '3-4', reward: 30 },
-    { id: 2, min: 5, max: 6, label: '5-6', reward: 50 },
-  ];
+  const CAP_LOW = 0; // a total that reaches this or below goes straight back to START_POINTS
+  const TALLY_LIMIT = 6; // clubs outside the zone that cost a penalty
+  const TALLY_PENALTY = 30;
+  const TALLY_COST_PER_CLUB = TALLY_PENALTY / TALLY_LIMIT; // 5 points: what the AI treats a tallied club as costing
+  const ZONES = [{ id: 0, min: 0, max: 2, label: '0-2', rewards: [30, 20, 10] }];
   const NO_ZONE_LABEL = 'None';
 
   function zoneOf(id) {
@@ -202,65 +201,89 @@
     const z = zoneOf(id);
     return z ? z.label : NO_ZONE_LABEL;
   }
-  // Short reward line for the UI, e.g. "+30" or "+10 (+20 for no clubs)".
+  // Short reward line for the UI, e.g. "+30, +20 or +10".
   function zoneReward(id) {
     const z = zoneOf(id);
     if (!z) return '\u2212' + CLUB_POINTS + ' per club';
-    return '+' + z.reward + (z.zeroReward ? ' (+' + z.zeroReward + ' for no clubs)' : '');
+    return z.rewards.map((p) => '+' + p).join(', ').replace(/, ([^,]*)$/, ' or $1');
   }
 
   /*
-   * Who holds which zone in a round. Round 0: the Dealer has no zone, then West gets 0-2, North 3-4, East 5-6.
-   * Every round the pattern moves one seat clockwise, so over four rounds each player holds each zone once and
-   * sits one round out with no zone. Returns { dealer: null|0|1|2, west: ..., north: ..., east: ... }.
+   * Who holds the zone in a round. Round 0: the Dealer has no zone, then West, North and East get 0-2. Every round the
+   * pattern moves one seat clockwise, so over four rounds each player sits one round out with no zone.
+   * Returns { dealer: null|0, west: ..., north: ..., east: ... }.
    */
   function zonesForRound(roundIndex) {
     const out = {};
     SEATS.forEach((seat, i) => {
       const slot = (((i - roundIndex) % SEATS.length) + SEATS.length) % SEATS.length; // 0 = no zone
-      out[seat] = slot === 0 ? null : slot - 1;
+      out[seat] = slot === 0 ? null : 0;
     });
     return out;
   }
 
-  // kind: 'bonus' (inside your zone), 'free' (no clubs and not in your zone, so nothing lost), 'miss' (clubs lost)
-  function scoreZone(won, zoneId) {
+  // One round for one player, given the clubs won, the zone and the tally brought into the round.
+  // kind: 'bonus' (inside your zone), 'free' (no zone, no clubs: nothing lost), 'miss' (out of the zone, or clubs lost with no zone)
+  // Returns { points, kind, tally (after the round), penalties (how many times the tally limit was reached) }.
+  function scoreZoneRound(won, zoneId, tallyBefore) {
     const z = zoneOf(zoneId);
-    if (z && won >= z.min && won <= z.max) return { points: won === 0 && z.zeroReward ? z.zeroReward : z.reward, kind: 'bonus' };
-    if (won === 0) return { points: 0, kind: 'free' };
-    return { points: -CLUB_POINTS * won, kind: 'miss' };
+    let tally = tallyBefore || 0;
+    if (z && won >= z.min && won <= z.max) return { points: z.rewards[won], kind: 'bonus', tally: tally, penalties: 0 };
+    if (!z) {
+      if (won === 0) return { points: 0, kind: 'free', tally: tally, penalties: 0 };
+      return { points: -CLUB_POINTS * won, kind: 'miss', tally: tally, penalties: 0 };
+    }
+    tally += won; // out of the zone: every club won this round joins the tally
+    let penalties = 0;
+    while (tally >= TALLY_LIMIT) {
+      tally -= TALLY_LIMIT;
+      penalties++;
+    }
+    return { points: penalties ? -TALLY_PENALTY * penalties : 0, kind: 'miss', tally: tally, penalties: penalties };
+  }
+  // The same without a tally (what one round scores on its own).
+  function scoreZone(won, zoneId) {
+    const r = scoreZoneRound(won, zoneId, 0);
+    return { points: r.points, kind: r.kind };
   }
 
   // The cost of ending a round with n clubs when you hold this zone, in CLUBS (points / 10), which is the scale the
-  // AI's card choice was tuned in. The AI plays against this.
+  // AI's card choice was tuned in. Clubs outside the zone are charged at the tally's average cost (5 points each), since the
+  // penalty only lands when the tally fills up. The AI plays against this.
   function zoneUtility(zoneId) {
-    return (n) => -scoreZone(n, zoneId).points / CLUB_POINTS;
+    const z = zoneOf(zoneId);
+    if (!z) return (n) => n;
+    return (n) => (n <= z.max ? -z.rewards[n] / CLUB_POINTS : (n * TALLY_COST_PER_CLUB) / CLUB_POINTS);
   }
 
-  function scoreRound(clubsWon, zones) {
+  // clubsWon: seat -> clubs this round. tallies: seat -> tally brought into the round (optional, default 0).
+  function scoreRound(clubsWon, zones, tallies) {
     const points = {};
     const kinds = {};
+    const after = {};
+    const penalties = {};
     SEATS.forEach((seat) => {
-      const r = scoreZone(clubsWon[seat] || 0, zones[seat] === undefined ? null : zones[seat]);
+      const r = scoreZoneRound(clubsWon[seat] || 0, zones[seat] === undefined ? null : zones[seat], tallies && tallies[seat]);
       points[seat] = r.points;
       kinds[seat] = r.kind;
+      after[seat] = r.tally;
+      penalties[seat] = r.penalties;
     });
-    return { points: points, kinds: kinds };
+    return { points: points, kinds: kinds, tallies: after, penalties: penalties };
   }
 
-  // The 100-point cap rule. Returns the new total and which limit (if any) was hit: 'low' (0 or less), 'high' (200 or more).
+  // The bounce: a total that has reached 0 or less goes straight back to 100. Returns the new total and 'low' when it bounced.
   function applyCap(total) {
     if (total <= CAP_LOW) return { total: START_POINTS, bounce: 'low' };
-    if (total >= CAP_HIGH) return { total: START_POINTS, bounce: 'high' };
     return { total: total, bounce: null };
   }
 
-  // Most points first; ties share a place (1, 1, 3, 4).
+  // Most points first; ties share a place and the next place follows on (1, 1, 2, 3).
   function rankPlayers(totals) {
     const rows = SEATS.map((seat) => ({ seat: seat, points: totals[seat] === undefined ? START_POINTS : totals[seat] }));
     rows.sort((a, b) => b.points - a.points); // stable: ties keep table order
     rows.forEach((row) => {
-      row.place = 1 + rows.filter((r) => r.points > row.points).length;
+      row.place = 1 + new Set(rows.filter((r) => r.points > row.points).map((r) => r.points)).size;
     });
     return rows;
   }
@@ -269,7 +292,7 @@
     SUITS, SEATS, SEAT_NAME, SEAT_TITLE, SEAT_SHORT, setPlayerNames, resetPlayerNames, CARDS_PER_PLAYER, BOOKS_PER_ROUND, ROUNDS,
     LEVELS, DEFAULT_LEVEL, levelInfo, levelFor,
     makeCard, createDeck, shuffle, deal, nextSeat, rightOf, leaderForRound,
-    legalCards, resolveBook, describeBook, scoreZone, zoneUtility, scoreRound, applyCap, rankPlayers,
-    CLUB_POINTS, START_POINTS, CAP_LOW, CAP_HIGH, ZONES, NO_ZONE_LABEL, zoneOf, zoneLabel, zoneReward, zonesForRound,
+    legalCards, resolveBook, describeBook, scoreZone, scoreZoneRound, zoneUtility, scoreRound, applyCap, rankPlayers,
+    CLUB_POINTS, START_POINTS, CAP_LOW, TALLY_LIMIT, TALLY_PENALTY, ZONES, NO_ZONE_LABEL, zoneOf, zoneLabel, zoneReward, zonesForRound,
   };
 });

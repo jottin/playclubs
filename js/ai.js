@@ -207,7 +207,7 @@
           book = [];
           turn = res.winner;
         }
-        totals[i] += R.scoreZone(won[me], ctx.zones[me]).points;
+        totals[i] -= utils[me](won[me]) * R.CLUB_POINTS; // the round's points (clubs outside the zone count at the tally's average cost)
       });
     }
     let best = 0;
