@@ -1,7 +1,7 @@
-# Clubs (playclubs.net) - Version 2
+# Clubs (playclubs.net) - Version 3
 (one page: the game, a menu, and the About, Rules, FAQs, Leave a Tip and Privacy sections below it)
 
-Clubs is a trick-taking card game in which club cards decide the score. In a standard game where you face off against 3 opponents, all 4 players start their score at 100 and fight to win points. Points can be won or lost through each round as players hit or miss their safe zones. End the round inside your zone to win points. Miss it, and every club costs you!
+Clubs is a trick-taking card game in which club cards decide the score. In a standard game where you face off against 3 opponents, all 4 players start their score at 100 and fight to win points. Points can be won or lost through each round as players stay inside or go over their safe zone. End the round inside your zone to win points. Go over it, and your clubs start to add up against you!
 
 A 4-player card game: you (the Dealer) against three AI opponents (West, North, East).
 Plain HTML, CSS and JavaScript. No build step, no dependencies.
@@ -62,32 +62,39 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
    playable cards and every computer pick follow it. A leader whose whole hand is clubs may still lead one. Clubs can
    lead every later book, and can still only be played off-suit when you cannot match the leading suit. The tooltip
    for a blocked club is "Clubs can't lead the start of a round." (`MSG_NO_CLUB_LEAD` in `game.js`).
-4. **Safe zones are issued, not chosen.** There is no bidding. At the start of every round each player is given
-   a safe zone: **0-2**, **3-4** or **5-6** clubs, and one player has **no zone**. In round 1 the Dealer has no zone,
-   West gets 0-2, North 3-4 and East 5-6. The pattern moves one seat clockwise each round (round 2: West has no
-   zone, North 0-2, East 3-4, Dealer 5-6), so over four rounds every player holds each zone once and sits one
-   round out with no zone. Zones show on every scorecard ("Zone 3-4 - Won: 1"). The game is always four players
-   (`zonesForRound` in `rules.js`).
-5. **Scoring.** Every club you win is worth 10 points. Everyone starts a game on 100 points. A game is always
-   4 rounds. Beginner plays one game; Expert Mode plays two, each starting everyone back on 100, and the highest total wins (the two game scores
-   added up, see Settings). Rewards grow as the zone gets harder to hit:
-   - Zone **0-2**: finish with no clubs **+20**, or with 1 or 2 clubs **+10**.
-   - Zone **3-4**: finish with 3 or 4 clubs **+30**.
-   - Zone **5-6**: finish with 5 or 6 clubs **+50**. 7 clubs misses the zone and costs 70.
-   - Otherwise every club you won costs **10** points. Winning no clubs never costs anything.
-   - No zone: every club you win costs 10 points (the same, without the safety net). Winning no clubs scores 0.
-   Examples: 0-2 / won 0 = +20, 0-2 / won 2 = +10, 0-2 / won 3 = -30, 3-4 / won 4 = +30, 3-4 / won 0 = 0,
-   3-4 / won 2 = -20, 5-6 / won 6 = +50, 5-6 / won 7 = -70, 5-6 / won 4 = -40, no zone / won 2 = -20. Scores never end below 1 or above 199.
-   **100-point cap rule:** after each round, a total of 0 or less, or 200 or more, goes straight back to 100
-   (`applyCap` in `rules.js`, applied in `finishRound` in `engine.js`). Anything beyond the limit is lost. The scorecard shows the
+4. **The safe zone is issued, not chosen.** There is no bidding. At the start of every round three players are issued
+   the same safe zone, **0-2** clubs, and one player has **no zone**. In round 1 the Dealer has no zone; the pattern moves one
+   seat clockwise each round (round 2: West has no zone, and so on), so over four rounds every player sits one round out with no
+   zone. The game is always four players (`zonesForRound` in `rules.js`).
+5. **Scoring.** Everyone starts a game on 100 points. A game is always 4 rounds. Beginner plays one game; Expert Mode plays two,
+   each starting everyone back on 100 with empty Over counts, and the highest total wins (the two game scores added up, see Settings).
+   The fewer clubs you win, the more you score:
+   - Zone **0-2**: no clubs **+30**, 1 club **+20**, 2 clubs **+10**.
+   - 3 or more clubs: **0** points for the round, and every club won that round is added to the player's **Over count**. The count
+     carries from round to round within a game. Each time it reaches **6**, **30** points are lost at the end of that round and the
+     count drops by 6 (a round that takes it to 12 costs 60; the remainder carries over). Clubs won inside the zone (1 or 2) never
+     join the count. Example: Over count 4, then 6 clubs won = 10, so -30 and 4 carries over (`scoreZoneRound` in `rules.js`).
+   - No zone: every club you win costs 10 points (no safety net, no Over count). Winning no clubs scores 0, and a held Over count is untouched that round.
+   Examples: 0-2 / won 0 = +30, 0-2 / won 1 = +20, 0-2 / won 2 = +10, 0-2 / won 4 = 0 (Over +4), no zone / won 2 = -20.
+   **Bounce:** after each round, a total of 0 or less goes straight back to 100 (`applyCap` in `rules.js`, applied in `finishRound` in
+   `engine.js`); there is no upper limit, because a game total cannot reach 200. Anything below 0 is lost. The scorecard shows the
    round's result first and then the bounce; in the round summary that round's value is shown in blue (the colour key under the table explains it).
-   Scoring lives in `scoreZone` (`rules.js`). The AI weighs cards in *clubs* (points / 10): `zoneUtility`.
-6. **Scorecards** show `Zone` and `Won` live, plus Score. Inside your zone both turn green with a check mark. Over the zone they turn red and the Zone gets a red triangle (up). Short of the zone with at least one club won they turn red and the Zone gets a red triangle (down); with no clubs won yet they stay plain. A zone that allows 0 clubs (0-2) also stays plain until a club has been played into a finished book this round (or the round ends), so it never lights up for nothing; winning clubs inside the zone is green as usual (`UI.setRoundProgress` in `ui.js`, called from `game.js`). The Won value never has a triangle. With no zone, only the Won value turns red once a club is won (`refreshZoneState` in `ui.js`, `data-bid-state` in the CSS).
-   Round Points appear only in the round summary dialog. The round summary has one line under the table: "X wins the round." (ties name everyone;
+   The AI weighs cards in *clubs* (points / 10): `zoneUtility` charges each club outside the zone at 5 points, the Over count's average cost.
+6. **Scorecards** show two lines of numbers plus Score. A player holding the zone sees `In-Zone` (clubs won this round while still inside
+   the zone: 0, 1 or 2) and `Over` (the Over count). A green check mark follows In-Zone while the player is inside the zone, and for 0 clubs
+   it only turns green once a club has been played into a finished book this round (or the round ends), so it never lights up for nothing
+   (`UI.setRoundProgress` in `ui.js`, called from `game.js`). A third club takes the player out of the zone: In-Zone goes back to 0 with a red triangle,
+   and every club won this round is added to Over (while the round is being played, Over shows the count plus those clubs; at the round's end it
+   shows the count after any penalty). The player with no zone sees `No-Zone` (clubs won this round, red once it is above 0) and a dimmed `Over`
+   (the held count). Check marks and triangles only ever follow the first value. `UI.setZone`, `UI.setWon`, `UI.setTally` and `refreshZoneState`
+   in `ui.js` drive it; the labels are swapped from code, and the CSS keys off `data-bid-state` and `data-zone` on the scorecard.
+   Round Points appear only in the round summary dialog (Player, Zone, Over, Round, Game). Zone is the number of clubs won that round, and a small target icon follows the name of each player who held the
+   0-2 zone; for the player with no zone the Over column shows "-". Over is the count carried into the next round. A round total is red only when it is below 0.
+   The round summary has one line under the table: "X wins the round." (ties name everyone;
    the highest points that round), or "X wins the game." after the last round (the highest total; "X and Y tie for the win." on a tie).
-   A colour key follows it: green Inside Zone(+), red Outside Zone(-), blue Bounce(100↺); a round that caused a bounce is blue in the ROUND column.
+   A colour key follows it: green (+) In-Zone, red (−) No-Zone or Over, blue (↺) Bounce to 100; a round that caused a bounce is blue in the ROUND column.
    The Beginner final scoreboard shows the same key; the Expert final (game totals only) does not.
-7. **Final ranking** uses shared places when game points are equal (1st, 1st, 3rd, 4th). Totals include the bounces, so
+7. **Final ranking** uses shared places when game points are equal (1st, 1st, 2nd, 3rd: the next place follows on, nothing is skipped). Totals include the bounces, so
    they can differ from the sum of the rounds.
 
 ## Suit icons and player names
@@ -122,12 +129,12 @@ Close with the button, Esc or a tap outside. Values are saved in localStorage (`
 
 - **Confirmation and Tips** (on/off switch): shows the dialog after each book and the hand-area tooltips ("Please wait for your turn.", the follow-suit message, and "Clubs can't lead the start of a round."). Off skips the dialog (the cards just pause, then slide to the winner) and hides the tooltips. It is independent of the mode.
 - **Expert Mode** (on/off switch, off by default) picks the mode (`LEVELS` in `rules.js`; `levelFor(expertMode)`).
-  Off = **Beginner**: 1 game of 4 rounds. The computer plays toward its own safe zone using the odds, but each computer player also makes
+  Off = **Beginner**: 1 game of 4 rounds. The computer plays toward the safe zone it was issued, but each computer player also makes
   `randomPlays` (1) random legal play(s) per round, at a book it does not announce, so a new player can beat it. The human dealer seat is never affected.
   On = **Expert**: 2 games of 4 rounds (8 rounds), no random plays; the computer looks ahead (`chooseCardSearch` in `ai.js`): for each legal card it deals the unseen
   cards 60 random ways, plays the round out and keeps the card with the best average score. Ties are allowed in both modes.
   Zones and leaders keep rotating every round, and game 2 starts the pattern again. Each game starts everyone on 100 points
-  (`gamePoints` resets at round 5; `gameTotals` keeps each finished game's score and `overall()` adds them up; the 100-point cap works inside each game).
+  (`gamePoints` resets at round 5; `gameTotals` keeps each finished game's score and `overall()` adds them up; the bounce works inside each game, and the Over counts reset too).
   What Expert Mode shows differently: the scorecards read "Score: 180|50" in game 2 (game 1's final score, a divider, then the current game 2 score, each part in its own span); the status area shows
   "Round 2 of 4" and "Game 1 of 2" instead of "Book 3 of 7"; the round summary is titled "Round 2 of game 1 complete" with a "Game 1" / "Game 2" column and a
   "Start Game 2" button after game 1; the final scoreboard has Game 1, Game 2 and Total columns. Beginner shows none of these.
@@ -181,15 +188,14 @@ edit its recipe or `Sound.LEVEL` / `Sound.TRIM` in `sound.js`. `sounds-preview/*
 ## Simulator and AI
 
 `node tools/simulate.js [--games N] [--random N]` (`--random` = random plays per computer player per round, as in Beginner) plays thousands of full games and reports, for each slot, the average points per round and
-how often the zone is hit, plus the spread of final scores, ties and seat fairness. The AI plays each card toward
-its zone (or just avoids clubs with none) and ignores everyone else's. Measured with 8000 games, average points
-per round: 0-2 -0.5 (hit 71%), 3-4 -2.0 (hit 33%), 5+ -1.8 (hit 13%), no zone -13.7 (these were measured before the x10 scoring and the 5-6 change). With the 5-6 zone (3000 games, points per
-round): 0-2 -1.8 (hit 69%), 3-4 -2.3 (hit 30%), 5-6 -7.3 (hit 9%, was -3.1 and 12% as 5+), no zone -14.8. 5-6 is now clearly the hardest zone; if it
-feels too harsh, raise its `reward` in `ZONES` (`rules.js`). With the 100-point cap (2000 games): average final 88 (sd 39), first-to-last gap 80
-(110 without the cap), a tie for first about 15%, and each seat wins about a quarter of the games. A player is sent
-back from 0 about 0.4 times per 4-round game (the earlier 8-round carry-over version: about 1.3 bounces per game; resetting each game cut that to about 0.85) and back from 200 only about once in 25 games.
-In comparison tests (computer players unaware of the cap), the player in last place at halfway went on to win
-5.7% of 4-round games (2.3% without the cap) and 11.8% of 8-round games (2.8% without; odds-based computer players used for those).
+how often the zone is held (0-2 clubs), plus the spread of final scores, ties and seat fairness. The AI plays each card toward
+its zone (or just avoids clubs with none) and ignores everyone else's. Measured with 6000 games under the version 3 scoring (Beginner-style random plays):
+0-2 averages +12.9 per round (inside the zone 68% of the time), no zone -16.8, clubs won per player-round 1.75, and 43% of rounds end with no clubs.
+Average final 123 (sd 40), first-to-last gap 93, a tie for first about 14%, each seat wins about a quarter of the games, and a player is sent back from 0
+about once in 20 games. Scores climb above 100 on average because the zone pays far more than the penalties take; the highest possible
+final is 190 (three zone rounds at +30 and one no-zone round with no clubs), so nothing bounces from above. A 30-point loss from the Over count
+happens about 1.6 times per game across the four players. Compared with version 2: fewer runaway leaders (a lead of 40 or more in
+25% of games, against 31%) and far fewer low finishes (50 or less: 8% of player-games, against 23%).
 
 ## Next steps toward iPhone / Android
 

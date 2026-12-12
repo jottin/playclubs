@@ -95,7 +95,7 @@
       <!-- Full-width felt; this wrapper keeps the scorecards and table within a readable width -->
       <div id="board-inner">
         <div id="status" aria-live="polite">
-          <div id="status-brand" class="status-item at-tl"><span aria-hidden="true"><svg class="brandmark" aria-hidden="true"><use href="#s-clubs"/></svg></span><span>playclubs <small>v2</small></span></div>
+          <div id="status-brand" class="status-item at-tl"><span aria-hidden="true"><svg class="brandmark" aria-hidden="true"><use href="#s-clubs"/></svg></span><span><strong>play</strong><strong>clubs</strong><small>v3</small></span></div>
           <div id="status-lead" class="status-item"></div>
           <div id="status-round" class="status-item"></div>
           <div id="status-book" class="status-item"></div>
@@ -117,25 +117,25 @@
         <section class="scorecard" data-seat="north">
           <svg class="zone-badge" aria-hidden="true"><use href="#s-zone"/></svg>
           <h2 class="name">North</h2>
-          <p class="bidline"><span>Zone:&nbsp;<b data-field="zone">&ndash;</b></span><span>Won:&nbsp;<b data-field="won">0</b></span></p>
+          <p class="bidline"><span>Zone:&nbsp;<b data-field="zone">&ndash;</b></span><span>Over:&nbsp;<b data-field="won">0</b></span></p>
           <p>Score: <b data-field="game">100</b></p>
         </section>
         <section class="scorecard" data-seat="west">
           <svg class="zone-badge" aria-hidden="true"><use href="#s-zone"/></svg>
           <h2 class="name">West</h2>
-          <p class="bidline"><span>Zone:&nbsp;<b data-field="zone">&ndash;</b></span><span>Won:&nbsp;<b data-field="won">0</b></span></p>
+          <p class="bidline"><span>Zone:&nbsp;<b data-field="zone">&ndash;</b></span><span>Over:&nbsp;<b data-field="won">0</b></span></p>
           <p>Score: <b data-field="game">100</b></p>
         </section>
         <section class="scorecard" data-seat="east">
           <svg class="zone-badge" aria-hidden="true"><use href="#s-zone"/></svg>
           <h2 class="name">East</h2>
-          <p class="bidline"><span>Zone:&nbsp;<b data-field="zone">&ndash;</b></span><span>Won:&nbsp;<b data-field="won">0</b></span></p>
+          <p class="bidline"><span>Zone:&nbsp;<b data-field="zone">&ndash;</b></span><span>Over:&nbsp;<b data-field="won">0</b></span></p>
           <p>Score: <b data-field="game">100</b></p>
         </section>
         <section class="scorecard" data-seat="dealer">
           <svg class="zone-badge" aria-hidden="true"><use href="#s-zone"/></svg>
           <h2 class="name">Dealer</h2>
-          <p class="bidline"><span>Zone:&nbsp;<b data-field="zone">&ndash;</b></span><span>Won:&nbsp;<b data-field="won">0</b></span></p>
+          <p class="bidline"><span>Zone:&nbsp;<b data-field="zone">&ndash;</b></span><span>Over:&nbsp;<b data-field="won">0</b></span></p>
           <p>Score: <b data-field="game">100</b></p>
         </section>
 
@@ -217,36 +217,37 @@
       <h2 class="page-title" id="about-title">About Playclubs.net</h2>
       <div class="prose">
             <p>Playclubs.net was set up to deliver a different experience to the world of trick-taking card games. Similar to Hearts and Spades, Clubs combines suit-led gameplay while introducing a completely new type of scoring objective.</p>
-            <p>Most trick-taking games deal the whole deck to a fixed number of players. Clubs can work with <a href="#faqs">3, 4 or 5</a> players (four is standard). Scoring is based on odds, and the player with the highest score wins! Read the <a href="#rules">rules</a> to learn how it works.</p>
+            <p>Most trick-taking games deal the whole deck to a fixed number of players. Clubs can work with <a href="#faqs">3, 4, or 5</a> players (four is standard). Scoring is based on odds, and the player with the highest score wins! Read the <a href="#rules">rules</a> to learn how it works.</p>
 
             <h4>Support the game</h4>
             <p>Clubs is free to play and has no ads. If you enjoy it, a small contribution helps keep it online and new features in development. Tips are voluntary and only support the game.</p>
             <p class="action-row"><a class="btn tip-btn" href="#leave-tip">Leave a tip!</a></p>
 
             <h4>Credits</h4>
-            <p>Made with loving care by <a target="_blank" href="https://x.com/jottin">jottin</a>. Latest release is version 2.</p>
+            <p>Made with loving care by <a target="_blank" href="https://x.com/jottin">jottin</a>. Latest release is version 3.</p>
           </div>
     </section>
     <section class="page-card" id="rules" aria-labelledby="rules-title">
       <h2 class="page-title" id="rules-title">Clubs Game Rules</h2>
       <div class="prose">
-          <p>Clubs is a trick-taking card game in which club cards decide the score. Every player starts a game with a score of 100 points, and the player with the most points after the last round wins. At the start of each round, every player (except one) is issued a safe zone for how many clubs they will win. End the round inside your zone to earn points&mdash;every club won outside your zone costs 10 points. Players&rsquo; scores bounce back to 100 if they reach 0 or below, or 200 or above, after a round.</p>
+          <p>Clubs is a trick-taking card game in which club cards decide the score. Every player starts a game with a score of 100 points, and the player with the most points after the last round wins. At the start of each round, every player except one is issued a safe zone: 0, 1, or 2 clubs earn points&mdash;the fewer clubs won, the more points earned. When safe zones are exceeded, additional clubs add up toward a penalty. Players&rsquo; scores bounce back to 100 if they reach 0 or below after a round.</p>
 
           <h4>1. Objective &amp; Scoring</h4>
-          <p>During each round, players try to finish inside the safe zone they were issued. Every club card is worth 10 points regardless of rank, and each club is collected in the books you win. Scores are totaled when the round ends.</p>
+          <p>During each round, players try to finish inside their safe zone and win as few clubs as they can. Only clubs won in books count towards scores, not the number of books or the face value of a card. Scores are totaled up when the round ends.</p>
           <table class="rules-table">
             <thead><tr><th>Result</th><th>Points</th></tr></thead>
             <tbody>
-              <tr><td>Zone 0-2: win no clubs</td><td class="pos">+20</td></tr>
-              <tr><td>Zone 0-2: win 1 or 2 clubs</td><td class="pos">+10</td></tr>
-              <tr><td>Zone 3-4: win 3 or 4 clubs</td><td class="pos">+30</td></tr>
-              <tr><td>Zone 5-6: win 5 or 6 clubs</td><td class="pos">+50</td></tr>
-              <tr><td>Outside your zone</td><td class="neg">&minus;10 for every club won (0 if you win none)</td></tr>
-              <tr><td>No zone this round</td><td class="neg">&minus;10 for every club won (0 if you win none)</td></tr>
+              <tr><td>In-Zone: win no clubs</td><td class="pos">+30</td></tr>
+              <tr><td>In-Zone: win 1 club</td><td class="pos">+20</td></tr>
+              <tr><td>In-Zone: win 2 clubs</td><td class="pos">+10</td></tr>
+              <tr><td>In-Zone: win 3 or more clubs</td><td>0, and every club won is added to the Over count</td></tr>
+              <tr><td>Over count reaches 6</td><td class="neg">&minus;30 each time</td></tr>
+              <tr><td>No-Zone</td><td class="neg">&minus;10 for every club won (0 if no club won)</td></tr>
             </tbody>
           </table>
-          <p>Winning no clubs never costs points. Examples: zone 0-2, won 0 scores +20. Zone 0-2, won 3 scores &minus;30. Zone 3-4, won 4 scores +30. Zone 3-4, won 0 scores 0. Zone 5-6, won 6 scores +50. Zone 5-6, won 7 scores &minus;70. No zone, won 2 scores &minus;20.</p>
-          <p><b>The 100-point cap:</b> after each round, a player whose total has fallen to 0 or below, or risen to 200 or above, goes back to 100. Whatever the round produced beyond that is lost, so the cap works both ways: it rescues a player who has hit rock bottom and pulls back a runaway leader. Round summaries show bounce results in blue.</p>
+          <p>Winning no clubs never costs points. For example, In-Zone: won 0 scores +30. In-Zone: won 3 scores 0 and adds 3 to Over. No-Zone: won 0 scores 0.</p>
+          <p><b>Over count:</b> when a player in a safe zone wins 3 or more clubs in a round, every club won from that round is added to the player&rsquo;s Over count, which carries from round to round within the game. Each time a player&rsquo;s Over count reaches 6, 30 points are deducted at the end of the round and the count drops by 6, so any extra carries over. For example, with an Over count of 4, winning 6 more clubs makes 10, so you lose 30 points and carry 4 into the next round. The Over count never applies to clubs won inside a safe zone (1 or 2) or from a player with no zone.</p>
+          <p><b>Bouncing:</b> after each round, a player whose score has fallen to 0 or below goes back to 100, and any points below zero are discarded. Round summaries show bounce results in blue.</p>
 
           <h4>2. Setup &amp; Dealing</h4>
           <p>Every round starts with a fresh shuffle of a 52-card deck. Each of the four players gets dealt 7 cards; the other 24 are set aside and not used in the round, so the number of clubs in play varies. Aces are highest and 2s are lowest. Each round consists of 7 winnable books or tricks.</p>
@@ -255,17 +256,17 @@
           <p>Play moves clockwise, starting with the round&rsquo;s leader. In round 1, the player to the Dealer&rsquo;s left (West) leads, and the lead passes one seat clockwise for each next round: West, North, East, and then you, the Dealer, in round 4.</p>
 
           <h4>4. Zones</h4>
-          <p>At the start of every round, each player is issued a zone. Zones are not bid or chosen&mdash;they are issued by seat and rotate one seat clockwise every round. So over four rounds, every player holds each zone once and goes without a zone once. The three safe zones for clubs won are <b>0-2</b>, <b>3-4</b>, <b>5-6</b>, and one <b>None</b> zone. A player without a zone (None) plays without a safety net and every club they win costs 10 points.</p>
+          <p>At the start of every round, 3 players are issued the same 0-2 safe zone (<b>In-Zone</b>), while one player goes without a safe zone (<b>No-Zone</b>). Zones are not bid or chosen&mdash;the No-Zone rotates one seat clockwise every round. So over four rounds, every player goes without a safe zone once. A player with No-Zone plays without a safety net and every club they win costs 10 points.</p>
           <table class="rules-table">
             <thead><tr><th>Round</th><th>You</th><th>West</th><th>North</th><th>East</th></tr></thead>
             <tbody>
-              <tr><td>1</td><td>None</td><td>0-2</td><td>3-4</td><td>5-6</td></tr>
-              <tr><td>2</td><td>5-6</td><td>None</td><td>0-2</td><td>3-4</td></tr>
-              <tr><td>3</td><td>3-4</td><td>5-6</td><td>None</td><td>0-2</td></tr>
-              <tr><td>4</td><td>0-2</td><td>3-4</td><td>5-6</td><td>None</td></tr>
+              <tr><td>1</td><td><b>No-Zone</b></td><td>In-Zone (0-2)</td><td>In-Zone (0-2)</td><td>In-Zone (0-2)</td></tr>
+              <tr><td>2</td><td>In-Zone (0-2)</td><td><b>No-Zone</b></td><td>In-Zone (0-2)</td><td>In-Zone (0-2)</td></tr>
+              <tr><td>3</td><td>In-Zone (0-2)</td><td>In-Zone (0-2)</td><td><b>No-Zone</b></td><td>In-Zone (0-2)</td></tr>
+              <tr><td>4</td><td>In-Zone (0-2)</td><td>In-Zone (0-2)</td><td>In-Zone (0-2)</td><td><b>No-Zone</b></td></tr>
             </tbody>
           </table>
-          <p>Zones are public. Every player&rsquo;s zone is shown on their scorecard next to the clubs they have won so far, and a target icon sits on the corner of each scorecard that holds a safe zone. Only clubs in the books you win count toward your total, not the number of books or the face value of a card.</p>
+          <p>Zones are public. A target icon sits on the corner of each scorecard that holds a safe zone, and every scorecard shows the clubs each player has won so far (see FAQs for what In-Zone, Over, and No-Zone mean).</p>
 
           <h4>5. Gameplay</h4>
           <p>Each round is played in books. Starting with the leader and moving clockwise, every player plays one card to the book. The winner of a book collects it, so every club in it counts toward the winner&rsquo;s total. The winner then leads the next book.</p>
@@ -286,25 +287,28 @@
       <h2 class="page-title" id="faqs-title">Frequently Asked Questions</h2>
       <div class="prose">
             <h4>What is Clubs?</h4>
-            <p>Clubs is a trick-taking card game in which club cards decide the score. In a standard game where you face off against 3 opponents, all 4 players start their score at 100 and fight to win points. Points can be won or lost through each round as players hit or miss their safe zones. End the round inside your zone to win points. Miss it, and every club costs you!</p>
+            <p>Clubs is a trick-taking card game in which club cards decide the score. In a standard game where you face off against 3 opponents, all 4 players start their score at 100 and fight to win points. Points can be won or lost through each round as players stay inside or go over their safe zone. End the round inside your zone to win points&mdash;go over it, and your clubs add up against you!</p>
 
             <h4>How many players can play Clubs?</h4>
-            <p>While 3, 4 or 5 players can play Clubs with a standard, 52 card deck, Playclubs.net accommodates four players only. To play with 3 or 5 players, the number of rounds and zones will decrease or increase.</p>
+            <p>While 3, 4, or 5 players can play Clubs with a standard 52-card deck, Playclubs.net accommodates four players only. To play with 3 or 5 players, the number of rounds played and number of players without a safe zone will either decrease or increase.</p>
 
             <h4>How do I win?</h4>
             <p>After the last round, the player with the most points wins. In Beginner Mode, a game is 4 rounds. In Expert Mode, you play two games of 4 rounds, and the two game scores are added together.</p>
 
-            <h4>Why are zone points set the way they are?</h4>
-            <p>Zone points follow the odds. The lower zones are the easiest to win, so they pay the least. The higher zones are harder to win, so they pay more. As a rough guide, about 70% of players win the 0-2 zone, about 20% win 3-4, and about 10% win 5-6.</p>
+            <h4>How are zone points awarded?</h4>
+            <p>Zone points are awarded by winning fewer clubs. Winning no clubs pays the most at +30, one club pays +20, and two clubs pay +10. Winning more than two clubs in a safe zone doesn&rsquo;t earn or cost points, but the additional clubs won add up in your Over count, and a count of 6 costs 30 points.</p>
+
+            <h4>What do In-Zone, Over, and No-Zone mean on the scorecards?</h4>
+            <p>Each scorecard shows two numbers above the Score: In-Zone and Over or No-Zone. <b>In-Zone</b> represents how many clubs a player has won during the round while still inside their safe zone (0, 1, or 2). If a player wins a third club in their safe zone, their In-Zone number resets to 0, and every club won during the round is added to the Over count. <b>Over</b> represents the number of clubs won “over” a player&rsquo;s safe zone and carries from round to round (see the rules). Each time a player&rsquo;s Over count reaches 6, the player loses 30 points. <b>No-Zone</b> represents the number of clubs won by a player without a safe zone, and each club won costs 10 points. The Over count on a No-Zone scorecard is dimmed because it isn’t active during that round.</p>
 
             <h4>What does &ldquo;bounce back to 100&rdquo; mean?</h4>
-            <p>If a player&rsquo;s score reaches 0 or below, or 200 or above, at the end of a round, their points &ldquo;bounce&rdquo; back to 100. Anything beyond the point limit is lost. This rescues a player at rock bottom and pulls back a runaway leader.</p>
+            <p>If a player&rsquo;s score reaches 0 or below at the end of a round, their points &ldquo;bounce&rdquo; back to 100. Anything below zero is lost. This rescues a player at rock bottom and brings them back into the game.</p>
 
             <h4>What is the difference between Beginner and Expert Mode?</h4>
             <p>Beginner Mode (set by default) is one game of 4 rounds, and dialogs appear during gameplay to guide players through the rounds. Game dialogs can be turned off in Settings. Expert Mode (when set on) is two games of 4 rounds, and opposing computer players test card plays against many possible outcomes, making the game harder to win. Game modes can be found in Settings (or gear icon), and the game will restart once the mode has been changed.</p>
 
             <h4>Why isn&rsquo;t the entire deck dealt to players in a game of Clubs?</h4>
-            <p>Clubs uses only part of the deck (28 cards with four players). Because nobody knows which cards were set aside, you can&rsquo;t count cards to know how many clubs are left, and the same game works with 3, 4 or 5 players.</p>
+            <p>Clubs uses only part of the deck (28 cards with four players). Because nobody knows which cards were set aside, you can&rsquo;t count cards to know how many clubs are left, and the same game works with 3, 4, or 5 players.</p>
 
             <h4>Does Clubs work offline?</h4>
             <p>Yes. Once the game has loaded, it is saved on your device and will work without an internet connection. Add it to your home screen to play in full-screen mode!</p>
