@@ -129,60 +129,60 @@ test('book dialog titles match the spec', () => {
   assert.deepEqual(titles, ['Dealer (You) won the book!', 'Player West won the book!', 'Player North won the book!', 'Player East won the book!']);
 });
 
-test('scoring: zone rewards scale with the odds, otherwise each club costs 10', () => {
-  // zone 0-2: no clubs +20, 1 or 2 clubs +10
-  assert.deepEqual(R.scoreZone(0, 0), { points: 20, kind: 'bonus' });
-  assert.deepEqual(R.scoreZone(1, 0), { points: 10, kind: 'bonus' });
+test('scoring: zone 0-2 pays 30 / 20 / 10 for 0 / 1 / 2 clubs; more clubs are tallied; no zone costs 10 a club', () => {
+  assert.deepEqual(R.scoreZone(0, 0), { points: 30, kind: 'bonus' });
+  assert.deepEqual(R.scoreZone(1, 0), { points: 20, kind: 'bonus' });
   assert.deepEqual(R.scoreZone(2, 0), { points: 10, kind: 'bonus' });
-  assert.deepEqual(R.scoreZone(3, 0), { points: -30, kind: 'miss' });
-  assert.deepEqual(R.scoreZone(7, 0), { points: -70, kind: 'miss' });
-  // zone 3-4: +30
-  assert.deepEqual(R.scoreZone(3, 1), { points: 30, kind: 'bonus' });
-  assert.deepEqual(R.scoreZone(4, 1), { points: 30, kind: 'bonus' });
-  assert.deepEqual(R.scoreZone(2, 1), { points: -20, kind: 'miss' });
-  assert.deepEqual(R.scoreZone(5, 1), { points: -50, kind: 'miss' });
-  assert.deepEqual(R.scoreZone(0, 1), { points: 0, kind: 'free' }); // no clubs is never a loss
-  // zone 5-6: +50, and 7 or more clubs misses it
-  assert.deepEqual(R.scoreZone(5, 2), { points: 50, kind: 'bonus' });
-  assert.deepEqual(R.scoreZone(6, 2), { points: 50, kind: 'bonus' });
-  assert.deepEqual(R.scoreZone(7, 2), { points: -70, kind: 'miss' });
-  assert.deepEqual(R.scoreZone(4, 2), { points: -40, kind: 'miss' });
-  assert.deepEqual(R.scoreZone(0, 2), { points: 0, kind: 'free' });
-  // no zone: 10 per club, not doubled, and no safety net
+  // out of the zone: no points on their own, the clubs go on the tally
+  assert.deepEqual(R.scoreZoneRound(3, 0, 0), { points: 0, kind: 'miss', tally: 3, penalties: 0 });
+  assert.deepEqual(R.scoreZoneRound(5, 0, 0), { points: 0, kind: 'miss', tally: 5, penalties: 0 });
+  assert.deepEqual(R.scoreZoneRound(6, 0, 0), { points: -30, kind: 'miss', tally: 0, penalties: 1 });
+  assert.deepEqual(R.scoreZoneRound(3, 0, 3), { points: -30, kind: 'miss', tally: 0, penalties: 1 }); // reaches exactly 6
+  assert.deepEqual(R.scoreZoneRound(3, 0, 4), { points: -30, kind: 'miss', tally: 1, penalties: 1 });
+  assert.deepEqual(R.scoreZoneRound(6, 0, 4), { points: -30, kind: 'miss', tally: 4, penalties: 1 }); // tally 4 + 6 = 10: lose 30, 4 carries over
+  assert.deepEqual(R.scoreZoneRound(7, 0, 5), { points: -60, kind: 'miss', tally: 0, penalties: 2 }); // 12 tallied: lose 60
+  // clubs inside the zone never join the tally, and the tally carries through a round inside the zone
+  assert.deepEqual(R.scoreZoneRound(2, 0, 5), { points: 10, kind: 'bonus', tally: 5, penalties: 0 });
+  assert.deepEqual(R.scoreZoneRound(0, 0, 5), { points: 30, kind: 'bonus', tally: 5, penalties: 0 });
+  // no zone: 10 per club, no tally, no safety net
   assert.deepEqual(R.scoreZone(0, null), { points: 0, kind: 'free' });
   assert.deepEqual(R.scoreZone(1, null), { points: -10, kind: 'miss' });
   assert.deepEqual(R.scoreZone(6, null), { points: -60, kind: 'miss' });
+  assert.deepEqual(R.scoreZoneRound(4, null, 3), { points: -40, kind: 'miss', tally: 3, penalties: 0 }); // a held tally is untouched
   assert.equal(R.START_POINTS, 100);
   assert.equal(R.CLUB_POINTS, 10);
-  assert.deepEqual(R.ZONES.map((z) => z.label), ['0-2', '3-4', '5-6']);
+  assert.equal(R.TALLY_LIMIT, 6);
+  assert.equal(R.TALLY_PENALTY, 30);
+  assert.deepEqual(R.ZONES.map((z) => z.label), ['0-2']);
+  assert.equal(R.zoneReward(0), '+30, +20 or +10');
 });
 
-test('round scoring uses each player\'s own zone', () => {
-  const s = R.scoreRound({ dealer: 2, west: 0, north: 5, east: 3 }, { dealer: null, west: 0, north: 1, east: 2 });
-  assert.deepEqual(s.points, { dealer: -20, west: 20, north: -50, east: -30 });
+test('round scoring uses each player\'s own zone and tally', () => {
+  const s = R.scoreRound({ dealer: 2, west: 0, north: 5, east: 6 }, { dealer: null, west: 0, north: 0, east: 0 }, { dealer: 3, west: 5, north: 0, east: 4 });
+  assert.deepEqual(s.points, { dealer: -20, west: 30, north: 0, east: -30 });
   assert.deepEqual(s.kinds, { dealer: 'miss', west: 'bonus', north: 'miss', east: 'miss' });
+  assert.deepEqual(s.tallies, { dealer: 3, west: 5, north: 5, east: 4 });
+  assert.deepEqual(s.penalties, { dealer: 0, west: 0, north: 0, east: 1 });
 });
 
-test('zones rotate one seat clockwise each round; everyone gets each zone once and sits out once', () => {
-  assert.deepEqual(R.zonesForRound(0), { dealer: null, west: 0, north: 1, east: 2 });
-  assert.deepEqual(R.zonesForRound(1), { dealer: 2, west: null, north: 0, east: 1 });
-  assert.deepEqual(R.zonesForRound(2), { dealer: 1, west: 2, north: null, east: 0 });
-  assert.deepEqual(R.zonesForRound(3), { dealer: 0, west: 1, north: 2, east: null });
+test('the zone rotates one seat clockwise each round: three players hold 0-2, one has none, and everyone sits out once', () => {
+  assert.deepEqual(R.zonesForRound(0), { dealer: null, west: 0, north: 0, east: 0 });
+  assert.deepEqual(R.zonesForRound(1), { dealer: 0, west: null, north: 0, east: 0 });
+  assert.deepEqual(R.zonesForRound(2), { dealer: 0, west: 0, north: null, east: 0 });
+  assert.deepEqual(R.zonesForRound(3), { dealer: 0, west: 0, north: 0, east: null });
   R.SEATS.forEach((seat) => {
     const seen = [0, 1, 2, 3].map((r) => R.zonesForRound(r)[seat]).map(String).sort();
-    assert.deepEqual(seen, ['0', '1', '2', 'null']);
+    assert.deepEqual(seen, ['0', '0', '0', 'null']);
   });
-  for (let r = 0; r < 4; r++) {
-    const z = Object.values(R.zonesForRound(r)).map(String).sort();
-    assert.deepEqual(z, ['0', '1', '2', 'null']); // one player per zone, one with none
-  }
 });
 
-test('zone utility is the cost in clubs (points / 10) under the scoring; the AI plays against it', () => {
-  [null, 0, 1, 2].forEach((zone) => {
-    for (let won = 0; won <= 10; won++) assert.equal(R.zoneUtility(zone)(won), -R.scoreZone(won, zone).points / 10);
-  });
-  assert.equal(R.zoneUtility(0)(0), -2); // the AI chases the zero-club bonus
+test('zone utility is the cost in clubs (points / 10); clubs outside the zone cost 5 points each (the tally\'s average); the AI plays against it', () => {
+  for (let won = 0; won <= 10; won++) {
+    assert.equal(R.zoneUtility(0)(won), won <= 2 ? -[30, 20, 10][won] / 10 : won * 0.5);
+    assert.equal(R.zoneUtility(null)(won), won);
+  }
+  assert.equal(R.zoneUtility(0)(0), -3); // the AI chases the zero-club bonus
+  assert.ok(R.zoneUtility(0)(0) < R.zoneUtility(0)(1) && R.zoneUtility(0)(1) < R.zoneUtility(0)(2) && R.zoneUtility(0)(2) < R.zoneUtility(0)(3), 'fewer clubs is always better');
   assert.equal(R.zoneUtility(null)(3), 3);
 });
 
@@ -206,7 +206,10 @@ test('engine issues the zones at the start of each round; there is no bidding ph
 
 test('final ranking: most points first, ties share a place', () => {
   const rows = R.rankPlayers({ dealer: 85, west: 110, north: 85, east: 60 });
-  assert.deepEqual(rows.map((r) => [r.seat, r.place]), [['west', 1], ['dealer', 2], ['north', 2], ['east', 4]]);
+  assert.deepEqual(rows.map((r) => [r.seat, r.place]), [['west', 1], ['dealer', 2], ['north', 2], ['east', 3]]);
+  // Two tied at the top: the next players are 2nd, not 3rd.
+  const tied = R.rankPlayers({ dealer: 100, west: 100, north: 60, east: 60 });
+  assert.deepEqual(tied.map((r) => r.place), [1, 1, 2, 2]);
 });
 
 test('AI always plays a legal card', () => {
@@ -267,8 +270,8 @@ test('engine rejects illegal moves and wrong turns', () => {
         const fin = g.finishRound();
         assert.equal(fin.gameOver, round === R.ROUNDS - 1);
         R.SEATS.forEach((seat) => {
-          assert.equal(fin.points[seat], R.scoreZone(g.state.clubsWon[seat], g.state.zones[seat]).points);
-          assert.ok(fin.points[seat] <= 50 && fin.points[seat] % 10 === 0);
+          assert.equal(fin.points[seat], R.scoreZoneRound(g.state.clubsWon[seat], g.state.zones[seat], fin.tallyBefore[seat]).points);
+          assert.ok(fin.points[seat] <= 30 && fin.points[seat] % 10 === 0);
         });
       }
       assert.deepEqual(leaders, ['west', 'north', 'east', 'dealer']);
@@ -279,8 +282,8 @@ test('engine rejects illegal moves and wrong turns', () => {
 }
 
 test('AI play toward the zone: simulation guard', () => {
-  const hit = { 0: 0, 1: 0, 2: 0 };
-  const use = { 0: 0, 1: 0, 2: 0 };
+  const hit = { 0: 0 };
+  const use = { 0: 0 };
   let total = 0, lost = 0, bonus = 0, none = 0, noneLost = 0, finalSum = 0; // lost/bonus are summed in points
   const games = 300;
   for (let seed = 1; seed <= games; seed++) {
@@ -304,18 +307,16 @@ test('AI play toward the zone: simulation guard', () => {
     R.SEATS.forEach((seat) => (finalSum += g.state.gamePoints[seat]));
   }
   assert.equal(none, total / 4, 'one player in four has no zone each round');
-  R.ZONES.forEach((z) => assert.equal(use[z.id], total / 4));
-  // hit rates: 0-2 is the common zone, 5-6 the rare one
+  assert.equal(use[0], (total / 4) * 3, 'three players in four hold the zone each round');
+  // hit rate: 0-2 is the zone almost two rounds in three end inside
   assert.ok(hit[0] / use[0] > 0.5 && hit[0] / use[0] < 0.85, '0-2 hit ' + (hit[0] / use[0]).toFixed(2));
-  assert.ok(hit[1] / use[1] > 0.15 && hit[1] / use[1] < 0.5, '3-4 hit ' + (hit[1] / use[1]).toFixed(2));
-  assert.ok(hit[2] / use[2] > 0.03 && hit[2] / use[2] < 0.3, '5-6 hit ' + (hit[2] / use[2]).toFixed(2));
   // having no zone is the one real handicap: it costs more than a zone round does on average
   const noneAvg = noneLost / none; // points lost per no-zone round
   const zoneAvg = (lost - bonus) / (total - none); // net points lost per zoned round (rewards counted back)
   assert.ok(noneAvg > 8 && noneAvg < 25, 'no-zone loss ' + noneAvg.toFixed(1));
   assert.ok(zoneAvg < noneAvg - 5, 'zone rounds score better than no-zone rounds (' + zoneAvg.toFixed(1) + ' vs ' + noneAvg.toFixed(1) + ')');
   const avgFinal = finalSum / (games * 4);
-  assert.ok(avgFinal > 70 && avgFinal < 100, 'average final ' + avgFinal.toFixed(1));
+  assert.ok(avgFinal > 105 && avgFinal < 140, 'average final ' + avgFinal.toFixed(1)); // the zone pays far more than it costs: scores climb above 100
 });
 
 test('player names: a real hurricane name per seat, different every game', () => {
@@ -387,15 +388,14 @@ test('zones keep rotating cleanly past round 4', () => {
   assert.equal(R.leaderForRound(5), R.leaderForRound(1));
 });
 
-test('100-point cap rule: 0 or less and 200 or more bounce back to 100', () => {
+test('bounce rule: a total of 0 or less goes back to 100; there is no upper bounce', () => {
   assert.equal(R.CAP_LOW, 0);
-  assert.equal(R.CAP_HIGH, 200);
+  assert.equal(R.CAP_HIGH, undefined);
   assert.deepEqual(R.applyCap(1), { total: 1, bounce: null });
   assert.deepEqual(R.applyCap(199), { total: 199, bounce: null });
+  assert.deepEqual(R.applyCap(200), { total: 200, bounce: null });
   assert.deepEqual(R.applyCap(0), { total: 100, bounce: 'low' });
   assert.deepEqual(R.applyCap(-70), { total: 100, bounce: 'low' });
-  assert.deepEqual(R.applyCap(200), { total: 100, bounce: 'high' });
-  assert.deepEqual(R.applyCap(230), { total: 100, bounce: 'high' });
 });
 
 test('engine applies the cap after each round and reports the bounce', () => {
@@ -407,7 +407,7 @@ test('engine applies the cap after each round and reports the bounce', () => {
   }
   // force the totals so the next scoring crosses each limit
   g.state.gamePoints.dealer = 5;   // any loss takes it to 0 or below
-  g.state.gamePoints.west = 195;   // any win takes it to 200 or above
+  g.state.gamePoints.west = 195;   // above 100 and never bounced
   g.state.gamePoints.north = 100;
   g.state.gamePoints.east = 100;
   const fin = g.finishRound();
@@ -416,11 +416,11 @@ test('engine applies the cap after each round and reports the bounce', () => {
     assert.equal(fin.before[seat], [5, 195, 100, 100][R.SEATS.indexOf(seat)] + fin.points[seat]);
     assert.equal(fin.bounces[seat], expected.bounce);
     assert.equal(g.state.gamePoints[seat], expected.total);
-    assert.ok(g.state.gamePoints[seat] > 0 && g.state.gamePoints[seat] < 200, 'totals stay strictly between 0 and 200');
+    assert.ok(g.state.gamePoints[seat] > 0, 'totals stay above 0');
   });
 });
 
-test('totals always stay between 1 and 199 over full games', () => {
+test('totals always stay above 0 over full games', () => {
   for (let n = 0; n < 40; n++) {
     const g = createGame({ rng: mulberry32(500 + n), rounds: 8 });
     while (g.state.phase !== 'game-over') {
@@ -430,9 +430,33 @@ test('totals always stay between 1 and 199 over full games', () => {
         g.completeBook();
       }
       g.finishRound();
-      R.SEATS.forEach((seat) => assert.ok(g.state.gamePoints[seat] >= 1 && g.state.gamePoints[seat] <= 199));
+      R.SEATS.forEach((seat) => assert.ok(g.state.gamePoints[seat] >= 1));
     }
   }
+});
+
+test('engine tallies the clubs won outside the zone across rounds, charges 30 each time it reaches 6, and clears the tally for a new game', () => {
+  const g = createGame({ rng: mulberry32(21), rounds: 8 });
+  let seenPenalty = false;
+  for (let round = 0; round < 8; round++) {
+    g.startRound();
+    if (round === 4) R.SEATS.forEach((s) => assert.equal(g.state.tally[s], 0, 'a new game starts with empty tallies'));
+    while (g.state.phase === 'playing') {
+      for (let i = 0; i < 4; i++) { const seat = g.state.turn; g.play(seat, g.aiPick(seat).id); }
+      g.completeBook();
+    }
+    const fin = g.finishRound();
+    R.SEATS.forEach((seat) => {
+      const r = R.scoreZoneRound(fin.clubs[seat], fin.zones[seat], fin.tallyBefore[seat]);
+      assert.equal(fin.points[seat], r.points);
+      assert.equal(fin.tally[seat], r.tally);
+      assert.equal(g.state.tally[seat], r.tally);
+      assert.ok(fin.tally[seat] >= 0 && fin.tally[seat] < R.TALLY_LIMIT);
+      if (fin.zones[seat] === null) assert.equal(fin.tally[seat], fin.tallyBefore[seat], 'no-zone rounds never touch the tally');
+      if (fin.penalties[seat]) seenPenalty = true;
+    });
+  }
+  assert.ok(seenPenalty, 'a penalty came up somewhere in 8 rounds of this seed');
 });
 
 test('Beginner: every computer player makes the planned random legal plays each round; the human seat and Expert make none', () => {
