@@ -89,7 +89,7 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
    (the held count). Check marks and triangles only ever follow the first value. `UI.setZone`, `UI.setWon`, `UI.setTally` and `refreshZoneState`
    in `ui.js` drive it; the labels are swapped from code, and the CSS keys off `data-bid-state` and `data-zone` on the scorecard.
    Round Points appear only in the round summary dialog (Player, Zone, Over, Round, Game). Zone is the number of clubs won that round, and a small target icon follows the name of each player who held the
-   0-2 zone; for the player with no zone the Over column shows "-". Over is the count carried into the next round. A round total is red only when it is below 0.
+   0-2 zone. Over is the count carried into the next round (the player with no zone keeps and sees the count they hold). A round total is red only when it is below 0.
    The round summary has one line under the table: "X wins the round." (ties name everyone;
    the highest points that round), or "X wins the game." after the last round (the highest total; "X and Y tie for the win." on a tie).
    A colour key follows it: green (+) In-Zone, red (−) No-Zone or Over, blue (↺) Bounce to 100; a round that caused a bounce is blue in the ROUND column.
