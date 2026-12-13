@@ -570,7 +570,7 @@
     '<p class="sheet-legend">' +
     '<span><b class="sw inside">(+)</b>: In-Zone</span>' +
     '<span><b class="sw outside">(\u2212)</b>: No-Zone or Over</span>' +
-    '<span><b class="sw bounce">(\u21BA)</b>: Bounce to 100</span>' +
+    '<span><b class="sw bounce">(\u2212)</b>: Bounce to 100</span>' +
     '</p>';
 
   UI.showRoundSummary = function (d) {
@@ -578,7 +578,7 @@
       .map(
         (r) =>
           '<tr><td class="who">' + r.name + (r.hasZone ? ZONE_ICON : '') + '</td><td>' + r.won + '</td><td>' + r.over +
-          '</td><td class="' + (r.bounce ? 'bounce' : r.kind) + '">' + r.pointsText + '</td><td class="total">' + r.total + (r.bounce ? ' \u21ba' : '') + '</td></tr>'
+          '</td><td class="' + (r.bounce ? 'bounce' : r.kind) + '">' + r.pointsText + '</td><td class="total">' + r.total + '</td></tr>'
       )
       .join('');
     const html =
