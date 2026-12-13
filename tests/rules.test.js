@@ -388,10 +388,12 @@ test('zones keep rotating cleanly past round 4', () => {
   assert.equal(R.leaderForRound(5), R.leaderForRound(1));
 });
 
-test('bounce rule: a total of 0 or less goes back to 100; there is no upper bounce', () => {
-  assert.equal(R.CAP_LOW, 0);
+test('bounce rule: a total of 30 or less goes back to 100; there is no upper bounce', () => {
+  assert.equal(R.CAP_LOW, 30);
   assert.equal(R.CAP_HIGH, undefined);
-  assert.deepEqual(R.applyCap(1), { total: 1, bounce: null });
+  assert.deepEqual(R.applyCap(31), { total: 31, bounce: null });
+  assert.deepEqual(R.applyCap(30), { total: 100, bounce: 'low' });
+  assert.deepEqual(R.applyCap(1), { total: 100, bounce: 'low' });
   assert.deepEqual(R.applyCap(199), { total: 199, bounce: null });
   assert.deepEqual(R.applyCap(200), { total: 200, bounce: null });
   assert.deepEqual(R.applyCap(0), { total: 100, bounce: 'low' });
@@ -406,7 +408,7 @@ test('engine applies the cap after each round and reports the bounce', () => {
     g.completeBook();
   }
   // force the totals so the next scoring crosses each limit
-  g.state.gamePoints.dealer = 5;   // any loss takes it to 0 or below
+  g.state.gamePoints.dealer = 5;   // any loss takes it to 30 or below
   g.state.gamePoints.west = 195;   // above 100 and never bounced
   g.state.gamePoints.north = 100;
   g.state.gamePoints.east = 100;
