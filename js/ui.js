@@ -577,7 +577,7 @@
     const rows = d.rows
       .map(
         (r) =>
-          '<tr><td class="who">' + r.name + (r.hasZone ? ZONE_ICON : '') + '</td><td>' + r.won + '</td><td>' + (r.hasZone ? r.over : '-') +
+          '<tr><td class="who">' + r.name + (r.hasZone ? ZONE_ICON : '') + '</td><td>' + r.won + '</td><td>' + r.over +
           '</td><td class="' + (r.bounce ? 'bounce' : r.kind) + '">' + r.pointsText + '</td><td class="total">' + r.total + (r.bounce ? ' \u21ba' : '') + '</td></tr>'
       )
       .join('');
