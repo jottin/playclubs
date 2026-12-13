@@ -76,8 +76,8 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
      join the count. Example: Over count 4, then 6 clubs won = 10, so -30 and 4 carries over (`scoreZoneRound` in `rules.js`).
    - No zone: every club you win costs 10 points (no safety net, no Over count). Winning no clubs scores 0, and a held Over count is untouched that round.
    Examples: 0-2 / won 0 = +30, 0-2 / won 1 = +20, 0-2 / won 2 = +10, 0-2 / won 4 = 0 (Over +4), no zone / won 2 = -20.
-   **Bounce:** after each round, a total of 0 or less goes straight back to 100 (`applyCap` in `rules.js`, applied in `finishRound` in
-   `engine.js`); there is no upper limit, because a game total cannot reach 200. Anything below 0 is lost. The scorecard shows the
+   **Bounce:** after each round, a total of 30 or less goes straight back to 100 (`applyCap` in `rules.js`, applied in `finishRound` in
+   `engine.js`); there is no upper limit, because a game total cannot reach 200. Anything the player had left below 100 is lost. The scorecard shows the
    round's result first and then the bounce; in the round summary that round's value is shown in blue (the colour key under the table explains it).
    The AI weighs cards in *clubs* (points / 10): `zoneUtility` charges each club outside the zone at 5 points, the Over count's average cost.
 6. **Scorecards** show two lines of numbers plus Score. A player holding the zone sees `In-Zone` (clubs won this round while still inside
@@ -191,11 +191,11 @@ edit its recipe or `Sound.LEVEL` / `Sound.TRIM` in `sound.js`. `sounds-preview/*
 how often the zone is held (0-2 clubs), plus the spread of final scores, ties and seat fairness. The AI plays each card toward
 its zone (or just avoids clubs with none) and ignores everyone else's. Measured with 6000 games under the version 3 scoring (Beginner-style random plays):
 0-2 averages +12.9 per round (inside the zone 68% of the time), no zone -16.8, clubs won per player-round 1.75, and 43% of rounds end with no clubs.
-Average final 123 (sd 40), first-to-last gap 93, a tie for first about 14%, each seat wins about a quarter of the games, and a player is sent back from 0
-about once in 20 games. Scores climb above 100 on average because the zone pays far more than the penalties take; the highest possible
+Average final 127 (sd 37), first-to-last gap 84, a tie for first about 14%, each seat wins about a quarter of the games, and a player is sent back from 30 or less
+about once in 5 games. Scores climb above 100 on average because the zone pays far more than the penalties take; the highest possible
 final is 190 (three zone rounds at +30 and one no-zone round with no clubs), so nothing bounces from above. A 30-point loss from the Over count
 happens about 1.6 times per game across the four players. Compared with version 2: fewer runaway leaders (a lead of 40 or more in
-25% of games, against 31%) and far fewer low finishes (50 or less: 8% of player-games, against 23%).
+24% of games, against 31%) and far fewer low finishes (50 or less: 4% of player-games, against 23%).
 
 ## Next steps toward iPhone / Android
 
