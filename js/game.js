@@ -221,7 +221,7 @@
       progress.games += 1; // a game (4 rounds) is finished: Beginner is one per play, Expert Mode two
       saveProgress();
     }
-    // Show what the round produced first; any player who reached 0 or less then bounces back to 100.
+    // Show what the round produced first; any player who fell to 30 or less then bounces back to 100.
     R.SEATS.forEach((seat) => setGameScore(seat, fin.before[seat], true));
     R.SEATS.forEach((seat) => UI.setTally(seat, fin.tally[seat], true)); // Won now shows the tally carried into the next round
     await UI.sleep(700);

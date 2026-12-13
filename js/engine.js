@@ -126,7 +126,7 @@
       if (state.phase !== 'round-complete') throw new Error('Round is not finished');
       const tallyBefore = Object.assign({}, state.tally);
       const scored = R.scoreRound(state.clubsWon, state.zones, state.tally);
-      const bounces = {}; // seat -> 'low' | null: the bounce back to 100 from 0 or less
+      const bounces = {}; // seat -> 'low' | null: the bounce back to 100 from 30 or less
       const before = {}; // the total the round produced, before any bounce
       R.SEATS.forEach((s) => {
         before[s] = state.gamePoints[s] + scored.points[s];

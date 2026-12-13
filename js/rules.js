@@ -180,14 +180,14 @@
    *   on the scorecard), which carries from round to round within a game. Each time the tally reaches 6 the player loses 30 points
    *   at the end of that round and the tally drops by 6 (a round that reaches 12 costs 60).
    *   no zone this round: every club you won costs 10 points (no tally, no safety net)
-   * A game total that reaches 0 or less bounces back to 100 (there is no upper limit to bounce from: nobody can reach 200).
+   * A game total that falls to 30 or less bounces back to 100 (there is no upper limit to bounce from: nobody can reach 200).
    * The player with the MOST points after the last round wins.
    * A new game (Expert Mode has two) starts everyone on 100 points with empty tallies.
    * A player with no zone has zone null; the one zone is numbered 0.
    */
   const CLUB_POINTS = 10;
   const START_POINTS = 100;
-  const CAP_LOW = 0; // a total that reaches this or below goes straight back to START_POINTS
+  const CAP_LOW = 30; // a total that reaches this or below goes straight back to START_POINTS
   const TALLY_LIMIT = 6; // clubs outside the zone that cost a penalty
   const TALLY_PENALTY = 30;
   const TALLY_COST_PER_CLUB = TALLY_PENALTY / TALLY_LIMIT; // 5 points: what the AI treats a tallied club as costing
@@ -272,7 +272,7 @@
     return { points: points, kinds: kinds, tallies: after, penalties: penalties };
   }
 
-  // The bounce: a total that has reached 0 or less goes straight back to 100. Returns the new total and 'low' when it bounced.
+  // The bounce: a total that has fallen to 30 or less (CAP_LOW) goes straight back to 100. Returns the new total and 'low' when it bounced.
   function applyCap(total) {
     if (total <= CAP_LOW) return { total: START_POINTS, bounce: 'low' };
     return { total: total, bounce: null };
