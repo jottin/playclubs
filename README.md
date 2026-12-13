@@ -92,7 +92,7 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
    0-2 zone. Over is the count carried into the next round (the player with no zone keeps and sees the count they hold). A round total is red only when it is below 0.
    The round summary has one line under the table: "X wins the round." (ties name everyone;
    the highest points that round), or "X wins the game." after the last round (the highest total; "X and Y tie for the win." on a tie).
-   A colour key follows it: green (+) In-Zone, red (−) No-Zone or Over, blue (↺) Bounce to 100; a round that caused a bounce is blue in the ROUND column.
+   A colour key follows it: green (+) In-Zone, red (−) No-Zone or Over, blue (−) Bounce to 100; a round that caused a bounce is blue in the ROUND column.
    The Beginner final scoreboard shows the same key; the Expert final (game totals only) does not.
 7. **Final ranking** uses shared places when game points are equal (1st, 1st, 2nd, 3rd: the next place follows on, nothing is skipped). Totals include the bounces, so
    they can differ from the sum of the rounds.
