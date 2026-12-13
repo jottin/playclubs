@@ -239,7 +239,7 @@ button { font: inherit; color: inherit; }
   }
   #status-brand { max-width: min-content; }
   #status-brand span:has(> strong), #status-brand span > strong:first-of-type { display: block; }
-  #status-brand span > strong:first-of-type { line-height: .8em; margin-top: .3em; }
+  #status-brand span > strong:first-of-type { line-height: .6em; margin-top: .3em; }
   #status-brand span:has(svg) { height: 18px; scale: 1.1; }
   #settings-btn::before { scale: 1.2; }
   #settings-btn span, #menu-btn em { display: none; }
@@ -713,9 +713,12 @@ button { font: inherit; color: inherit; }
 .place { display: inline-block; font-size: .85em; font-weight: 700; color: rgba(255, 255, 255, 0.78); }
 .winner .place { color: #fbbf24; }
 
-@media (max-width: 360px) {
-  .score-table th, .score-table td { padding-left: 3px; padding-right: 3px; }
-  .score-table th { letter-spacing: .04em; font-size: 10px; }
+@media (max-width: 440px) {
+  .score-table th, .score-table td { font-size: 13px; padding-left: 3px; padding-right: 3px; }
+  .score-table th { font-size: 11px; letter-spacing: 0; }
+}
+@media (max-width: 350px) {
+  .score-table th, .score-table td { padding-left: 2px; padding-right: 2px; }
 }
 
 /* ---------- Color key for the round summary + final scoreboard ---------- */
