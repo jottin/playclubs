@@ -373,7 +373,6 @@ button { font: inherit; color: inherit; }
 .scorecard[data-bid-state="under"] .bidline b { color: var(--bad); }
 .scorecard[data-bid-state="under"] .bidline span:first-of-type::after { content: " \25BC"; color: var(--bad); font-size: 0.8em; }
 .scorecard[data-bid-state="deficit"] .bidline b[data-field="zone"] { color: var(--bad); }
-.scorecard[data-zone="none"] .bidline span:nth-of-type(2) { opacity: .5; }
 .scorecard .bidline span { display: inline-block; white-space: nowrap; }
 .scorecard .bidline span:first-of-type { margin-right: .85em; }
 .scorecard .bidline + p b > span { color: rgba(255, 255, 255, 0.8); font-weight: normal; margin-right: .1em; }
