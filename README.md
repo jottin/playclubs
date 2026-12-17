@@ -1,7 +1,7 @@
-# Clubs (playclubs.net) - Version 3
+# Clubs (playclubs.net) - Version 4
 (one page: the game, a menu, and the About, Rules, FAQs, Leave a Tip and Privacy sections below it)
 
-Clubs is a trick-taking card game in which club cards decide the score. In a standard game where you face off against 3 opponents, all 4 players start their score at 100 and fight to win points. Points can be won or lost through each round as players stay inside or go over their safe zone. End the round inside your zone to win points. Go over it, and your clubs start to add up against you!
+Clubs is a trick-taking card game in which club cards decide the score. In a standard game where you face off against 3 opponents, all 4 players start their score at 100 and fight to win points. Points can be won or lost through each round as players stay inside or go over their zone. End the round inside your zone to win points. Go over it, and your clubs start to add up against you!
 
 A 4-player card game: you (the Dealer) against three AI opponents (West, North, East).
 Plain HTML, CSS and JavaScript. No build step, no dependencies.
@@ -25,8 +25,8 @@ js/rules.js       pure rules: deck, dealing, follow-suit and the no-club-lead ru
 js/names.js       player names picked at random for every game
 js/settings.js    player settings (confirmation and tips, sound, Expert Mode) saved in localStorage
 js/sound.js       sound effects made live with Web Audio (no audio files)
-js/ai.js          opponent card choice (plays toward the safe zone it was issued)
-js/engine.js      game state machine (rounds, safe zones, books, leaders). No DOM.
+js/ai.js          opponent card choice (plays toward the zone it was issued)
+js/engine.js      game state machine (rounds, zones, books, leaders). No DOM.
 js/ui.js          rendering, card animations, dialogs, tooltips. No rules.
 js/game.js        glue: runs the timing sequence between engine and UI
 js/nav.js         menu, links to the page sections, Back to the game button (see "Page sections and menu")
@@ -62,10 +62,10 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
    playable cards and every computer pick follow it. A leader whose whole hand is clubs may still lead one. Clubs can
    lead every later book, and can still only be played off-suit when you cannot match the leading suit. The tooltip
    for a blocked club is "Clubs can't lead the start of a round." (`MSG_NO_CLUB_LEAD` in `game.js`).
-4. **The safe zone is issued, not chosen.** There is no bidding. At the start of every round three players are issued
-   the same safe zone, **0-2** clubs, and one player has **no zone**. In round 1 the Dealer has no zone; the pattern moves one
-   seat clockwise each round (round 2: West has no zone, and so on), so over four rounds every player sits one round out with no
-   zone. The game is always four players (`zonesForRound` in `rules.js`).
+4. **The zone is issued, not chosen.** There is no bidding. At the start of every round three players are issued
+   the same zone, **0-2** clubs, and one player has **No-Zone**. In round 1 the Dealer has No-Zone; the pattern moves one
+   seat clockwise each round (round 2: West has No-Zone, and so on), so over four rounds every player sits one round out with
+   No-Zone. The game is always four players (`zonesForRound` in `rules.js`).
 5. **Scoring.** Everyone starts a game on 100 points. A game is always 4 rounds. Beginner plays one game; Expert Mode plays two,
    each starting everyone back on 100 with empty Over counts, and the highest total wins (the two game scores added up, see Settings).
    The fewer clubs you win, the more you score:
@@ -74,10 +74,12 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
      carries from round to round within a game. Each time it reaches **6**, **30** points are lost at the end of that round and the
      count drops by 6 (a round that takes it to 12 costs 60; the remainder carries over). Clubs won inside the zone (1 or 2) never
      join the count. Example: Over count 4, then 6 clubs won = 10, so -30 and 4 carries over (`scoreZoneRound` in `rules.js`).
-   - No zone: every club you win costs 10 points (no safety net, no Over count). Winning no clubs scores 0, and a held Over count is untouched that round.
-   Examples: 0-2 / won 0 = +30, 0-2 / won 1 = +20, 0-2 / won 2 = +10, 0-2 / won 4 = 0 (Over +4), no zone / won 2 = -20.
-   **Bounce:** after each round, a total of 30 or less goes straight back to 100 (`applyCap` in `rules.js`, applied in `finishRound` in
-   `engine.js`); there is no upper limit, because a game total cannot reach 200. Anything the player had left below 100 is lost. The scorecard shows the
+   - No-Zone: no points are earned, and **every** club you win is added to your Over count, with exactly the same rules as above (reach 6: -30
+     and the count drops by 6; a held 5 plus 7 clubs = 12 costs 60). The only points a player with No-Zone can lose come from the count.
+   Examples: 0-2 / won 0 = +30, 0-2 / won 1 = +20, 0-2 / won 2 = +10, 0-2 / won 4 = 0 (Over +4), No-Zone / won 2 = 0 (Over +2),
+   No-Zone / won 6 with an empty count = -30.
+   **Bounce:** after each round, a player who drops to 50 or below gets **100 points added back** to their score (50 becomes 150, 30 becomes 130; `applyCap` and
+   `BOUNCE_BONUS` in `rules.js`, applied in `finishRound` in `engine.js`). It happens once per round, and there is no upper limit. The scorecard shows the
    round's result first and then the bounce; in the round summary that round's value is shown in blue (the colour key under the table explains it).
    The AI weighs cards in *clubs* (points / 10): `zoneUtility` charges each club outside the zone at 5 points, the Over count's average cost.
 6. **Scorecards** show two lines of numbers plus Score. A player holding the zone sees `In-Zone` (clubs won this round while still inside
@@ -85,14 +87,14 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
    it only turns green once a club has been played into a finished book this round (or the round ends), so it never lights up for nothing
    (`UI.setRoundProgress` in `ui.js`, called from `game.js`). A third club takes the player out of the zone: In-Zone goes back to 0 with a red triangle,
    and every club won this round is added to Over (while the round is being played, Over shows the count plus those clubs; at the round's end it
-   shows the count after any penalty). The player with no zone sees `No-Zone` (clubs won this round, red once it is above 0) and a dimmed `Over`
-   (the held count). Check marks and triangles only ever follow the first value. `UI.setZone`, `UI.setWon`, `UI.setTally` and `refreshZoneState`
+   shows the count after any penalty). The player with No-Zone sees `No-Zone` (clubs won this round, red once it is above 0) and `Over` (the held count
+   plus every club won this round; at the round's end, the count after any penalty), because with No-Zone every club joins the count. Check marks and triangles only ever follow the first value. `UI.setZone`, `UI.setWon`, `UI.setTally` and `refreshZoneState`
    in `ui.js` drive it; the labels are swapped from code, and the CSS keys off `data-bid-state` and `data-zone` on the scorecard.
    Round Points appear only in the round summary dialog (Player, Zone, Over, Round, Game). Zone is the number of clubs won that round, and a small target icon follows the name of each player who held the
-   0-2 zone. Over is the count carried into the next round (the player with no zone keeps and sees the count they hold). A round total is red only when it is below 0.
+   0-2 zone. Over is the count carried into the next round (for every player, including the one with No-Zone). A round total is red only when it is below 0.
    The round summary has one line under the table: "X wins the round." (ties name everyone;
    the highest points that round), or "X wins the game." after the last round (the highest total; "X and Y tie for the win." on a tie).
-   A colour key follows it: green (+) In-Zone, red (−) No-Zone or Over, blue (−) Bounce to 100; a round that caused a bounce is blue in the ROUND column.
+   A colour key follows it: green (+) In-Zone, red (−) Over, blue (−) Bounce +100; a round that caused a bounce is blue in the ROUND column.
    The Beginner final scoreboard shows the same key; the Expert final (game totals only) does not.
 7. **Final ranking** uses shared places when game points are equal (1st, 1st, 2nd, 3rd: the next place follows on, nothing is skipped). Totals include the bounces, so
    they can differ from the sum of the rounds.
@@ -110,7 +112,7 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
 ## Zone badge
 
 A small target icon (`#s-zone` in the sprite, `.zone-badge` in the CSS) sits on the top-right corner of every scorecard
-that holds a safe zone this round, so there are always three on the board (the player with no zone has none). It
+that holds a zone this round, so there are always three on the board (the player with No-Zone has none). It
 pops on as each zone is issued and is driven by `data-zone` on the scorecard. Whether a player is currently inside
 their zone is still shown by the green zone text and the check mark.
 
@@ -129,7 +131,7 @@ Close with the button, Esc or a tap outside. Values are saved in localStorage (`
 
 - **Confirmation and Tips** (on/off switch): shows the dialog after each book and the hand-area tooltips ("Please wait for your turn.", the follow-suit message, and "Clubs can't lead the start of a round."). Off skips the dialog (the cards just pause, then slide to the winner) and hides the tooltips. It is independent of the mode.
 - **Expert Mode** (on/off switch, off by default) picks the mode (`LEVELS` in `rules.js`; `levelFor(expertMode)`).
-  Off = **Beginner**: 1 game of 4 rounds. The computer plays toward the safe zone it was issued, but each computer player also makes
+  Off = **Beginner**: 1 game of 4 rounds. The computer plays toward the zone it was issued, but each computer player also makes
   `randomPlays` (1) random legal play(s) per round, at a book it does not announce, so a new player can beat it. The human dealer seat is never affected.
   On = **Expert**: 2 games of 4 rounds (8 rounds), no random plays; the computer looks ahead (`chooseCardSearch` in `ai.js`): for each legal card it deals the unseen
   cards 60 random ways, plays the round out and keeps the card with the best average score. Ties are allowed in both modes.
@@ -177,25 +179,25 @@ change Settings before a game begins. `?auto=1` presses it for you.
 
 | Effect | When it plays |
 |---|---|
-| `phip` (card flick, ~50 ms) | a safe zone is issued to a scorecard (not for the player with no zone) |
+| `phip` (card flick, ~50 ms) | a zone is issued to a scorecard (not for the player with No-Zone) |
 | `slide` (the `shhhuuu` swish at half length, ~300 ms, pitch varies a little each time) | each card slides onto the felt |
 | `shhhuuu` (rising then falling swish, ~500 ms) | the pile of four cards slides to the winner |
 
 Settings has a **Sound Effects** on/off switch (saved with the other settings; turning it on plays a sample `phip`). Browsers keep
 audio locked until the first tap or click, so effects before that are skipped. `?fast=1` is silent. To change how an effect sounds,
-edit its recipe or `Sound.LEVEL` / `Sound.TRIM` in `sound.js`. `sounds-preview/*.wav` are renders of the three effects you can play in any player.
+edit its recipe or `Sound.LEVEL` / `Sound.TRIM` in `sound.js`. `sounds-preview/*.wav` are renders of the effects you can play in any player.
 
 ## Simulator and AI
 
 `node tools/simulate.js [--games N] [--random N]` (`--random` = random plays per computer player per round, as in Beginner) plays thousands of full games and reports, for each slot, the average points per round and
 how often the zone is held (0-2 clubs), plus the spread of final scores, ties and seat fairness. The AI plays each card toward
-its zone (or just avoids clubs with none) and ignores everyone else's. Measured with 6000 games under the version 3 scoring (Beginner-style random plays):
-0-2 averages +12.9 per round (inside the zone 68% of the time), no zone -16.8, clubs won per player-round 1.75, and 43% of rounds end with no clubs.
-Average final 127 (sd 37), first-to-last gap 84, a tie for first about 14%, each seat wins about a quarter of the games, and a player is sent back from 30 or less
-about once in 5 games. Scores climb above 100 on average because the zone pays far more than the penalties take; the highest possible
-final is 190 (three zone rounds at +30 and one no-zone round with no clubs), so nothing bounces from above. A 30-point loss from the Over count
-happens about 1.6 times per game across the four players. Compared with version 2: fewer runaway leaders (a lead of 40 or more in
-24% of games, against 31%) and far fewer low finishes (50 or less: 4% of player-games, against 23%).
+its zone (or just avoids clubs with none) and ignores everyone else's. Measured with 6000 games under the version 4 scoring (Beginner-style random plays):
+0-2 averages +12.2 per round (inside the zone 67% of the time), No-Zone -5.0 (only Over penalties), clubs won per player-round 1.75, and 43% of rounds end with no clubs.
+Average final 138 (sd 34), first-to-last gap 75, a tie for first about 15%, each seat wins about a quarter of the games, and a bounce (50 or less, +100)
+happens about once in 4 games (0.25 per game). Scores climb above 100 on average because the zone pays far more than the penalties take; a game with no bounce tops out at 190
+(three zone rounds at +30 and one No-Zone round with no clubs), but a bounce can push it higher: 200 is reachable (a player falls to 40, bounces to 140, then wins two more +30 rounds), and the theoretical ceiling is 230 (12 clubs won in one round, then three +30 rounds), which is practically out of reach. Nothing bounces from above. A 30-point loss from the Over count
+happens about 2.5 times per game across the four players. Compared with version 3: the player with No-Zone is about 16 points behind the others after
+round 1 instead of about 30, and still wins as often as any seat. In Expert Mode ties for first are about 10%.
 
 ## Next steps toward iPhone / Android
 
