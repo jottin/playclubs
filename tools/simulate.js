@@ -41,5 +41,5 @@ console.log('average points per round by slot:');
 });
 console.log('clubs won per player-round ' + (clubSum / rounds).toFixed(2) + ', rounds with no clubs ' + pct(zeroClubs / rounds));
 console.log('average final ' + avg.toFixed(1) + ' (sd ' + sd.toFixed(1) + '), first-to-last gap ' + (gap / GAMES).toFixed(1) + ', tie for 1st ' + pct(tie / GAMES));
-console.log('bounces per game: back from ' + R.CAP_LOW + ' ' + (low / GAMES).toFixed(2));
+console.log('bounces per game (a total of ' + R.CAP_LOW + ' or less gets +' + R.BOUNCE_BONUS + '): ' + (low / GAMES).toFixed(2));
 console.log('share of wins by seat: ' + Object.keys(seatWin).map((k) => k + ' ' + pct(seatWin[k] / GAMES)).join(', '));
