@@ -207,7 +207,7 @@
     }
     const won = Number(card.dataset.won || 0);
     if (zone === 'none') {
-      // no zone: every club costs 10, so only the Won value turns red from the first club (no arrow, the zone is left alone)
+      // no zone: every club joins the Over count, so the club count turns red from the first club (no arrow, the zone is left alone)
       if (won > 0) card.dataset.bidState = 'deficit';
       else delete card.dataset.bidState;
       return;
@@ -248,7 +248,7 @@
   // Each scorecard has two lines of numbers:
   //   zone holder:  "In-Zone: n" = clubs won this round while still inside the zone (0, 1 or 2; back to 0 with a red arrow once a
   //                 third club takes the player out of the zone), and "Over: n" = the clubs counted toward the penalty (carries from round to round)
-  //   no zone:      "No-Zone: n" = clubs won this round (each costs 10), and "Over: n" = the held count, untouched this round
+  //   no zone:      "No-Zone: n" = clubs won this round, and "Over: n" = the Over count including every club won this round (no points are earned)
   // zone: 0 or null (no zone this round). tally: the Over count carried into this round.
   UI.setZone = function (seat, zone, animate, tally) {
     if (animate && window.ClubsSound) window.ClubsSound.play('phip'); // a zone is issued ("no zone" gets the same tick)
@@ -269,7 +269,8 @@
     card.dataset.won = String(won);
     const zone = card.dataset.zone === 'none' || card.dataset.zone === undefined ? null : Number(card.dataset.zone);
     if (zone === null) {
-      setField(seat, 'zone', String(won), animate); // No-Zone: the round's clubs; Over stays as it was
+      setField(seat, 'zone', String(won), animate); // No-Zone: the round's clubs, and every one of them joins the Over count
+      setField(seat, 'won', String(Number(card.dataset.tally || 0) + won), animate);
     } else {
       const out = won > R.zoneOf(zone).max; // a third club: every club joins the Over count and In-Zone goes back to 0
       setField(seat, 'zone', out ? '0' : String(won), animate);
@@ -476,6 +477,44 @@
     }
   };
 
+  // Deal animation: every card of all four hands shows up one by one, the four hands at the same time (the i-th
+  // card of each hand together). The whole deal takes about DEAL_MS at an even pace (no easing), with a shuffle sound
+  // of the same length. Returns a promise that resolves once the last card is down.
+  const DEAL_MS = 500;
+  const DEAL_POP_MS = 100;
+  const DEAL_DELAY_MS = 300; // a short wait after the Deal button is pressed, before the first card shows
+  UI.animateDeal = function () {
+    const hands = [els.hand].concat([].slice.call(document.querySelectorAll('.opp-hand')));
+    const lists = hands.map((h) => [].slice.call(h.children));
+    const n = Math.max.apply(null, lists.map((l) => l.length).concat([1]));
+    const total = Math.max(1, DEAL_MS * motionScale());
+    const pop = Math.max(1, DEAL_POP_MS * motionScale());
+    const wait = DEAL_DELAY_MS * motionScale();
+    const lastStart = Math.max(0, total - pop);
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !Element.prototype.animate) return Promise.resolve();
+    if (window.ClubsSound) setTimeout(() => window.ClubsSound.play('shuffle'), wait);
+    const anims = [];
+    lists.forEach((list) => {
+      list.forEach((el, i) => {
+        el.style.opacity = '0';
+        const x = n > 1 ? i / (n - 1) : 0;
+        const delay = lastStart * x; // an even gap between cards
+        const a = el.animate(
+          [
+            { opacity: 0, translate: '0 -18px', scale: '0.82' },
+            { opacity: 1, translate: '0 0', scale: '1' },
+          ],
+          { duration: pop, delay: wait + delay, easing: 'linear', fill: 'backwards' }
+        );
+        a.onfinish = () => { el.style.opacity = ''; };
+        a.oncancel = a.onfinish;
+        anims.push(a.finished.catch(() => {}));
+      });
+    });
+    return Promise.all(anims);
+  };
+
   UI.clearBoard = function () {
     els.boardCards.innerHTML = '';
     zCounter = 1;
@@ -562,15 +601,15 @@
     return done;
   };
 
-  // Colour key for the round points: green inside the zone, red outside it, blue when the round caused a bounce back to 100.
+  // Colour key for the round points: green inside the zone, red when the Over count costs points, blue when the round caused a bounce (+100).
   // The scorecard's little target, shown after the name of each player who held the 0-2 zone.
   const ZONE_ICON = '<svg class="zone-ico" aria-hidden="true"><use href="#s-zone"/></svg>';
 
   const LEGEND =
     '<p class="sheet-legend">' +
     '<span><b class="sw inside">(+)</b>: In-Zone</span>' +
-    '<span><b class="sw outside">(\u2212)</b>: No-Zone or Over</span>' +
-    '<span><b class="sw bounce">(\u2212)</b>: Bounce to 100</span>' +
+    '<span><b class="sw outside">(\u2212)</b>: Over</span>' +
+    '<span><b class="sw bounce">(\u2212)</b>: Bounce +100</span>' +
     '</p>';
 
   UI.showRoundSummary = function (d) {

@@ -172,22 +172,24 @@
   }
 
   /*
-   * Safe zone and scoring (version 3).
+   * Safe zone and scoring (version 4).
    * Nobody bids: at the start of each round every player but one is ISSUED the same safe zone, 0-2, and one player gets none.
    * Everyone starts the game with 100 points.
    *   zone 0-2   finish with no clubs  +30   |   1 club  +20   |   2 clubs  +10
-   *   more than 2 clubs: out of the zone. No points that round, and every club won is added to the player's TALLY (the "Won" count
+   *   more than 2 clubs: out of the zone. No points that round, and every club won is added to the player's TALLY (the "Over" count
    *   on the scorecard), which carries from round to round within a game. Each time the tally reaches 6 the player loses 30 points
    *   at the end of that round and the tally drops by 6 (a round that reaches 12 costs 60).
-   *   no zone this round: every club you won costs 10 points (no tally, no safety net)
-   * A game total that falls to 30 or less bounces back to 100 (there is no upper limit to bounce from: nobody can reach 200).
+   *   no zone this round: no points are earned, and EVERY club won is added to the tally. The same Over rules apply, so the only
+   *   points a No-Zone player can lose come from the tally reaching 6.
+   * A game total that falls to 50 or less bounces: 100 points are ADDED to it (50 becomes 150, 30 becomes 130).
    * The player with the MOST points after the last round wins.
    * A new game (Expert Mode has two) starts everyone on 100 points with empty tallies.
    * A player with no zone has zone null; the one zone is numbered 0.
    */
   const CLUB_POINTS = 10;
   const START_POINTS = 100;
-  const CAP_LOW = 30; // a total that reaches this or below goes straight back to START_POINTS
+  const CAP_LOW = 50; // a total that falls to this or below bounces
+  const BOUNCE_BONUS = 100; // points added by a bounce
   const TALLY_LIMIT = 6; // clubs outside the zone that cost a penalty
   const TALLY_PENALTY = 30;
   const TALLY_COST_PER_CLUB = TALLY_PENALTY / TALLY_LIMIT; // 5 points: what the AI treats a tallied club as costing
@@ -204,7 +206,7 @@
   // Short reward line for the UI, e.g. "+30, +20 or +10".
   function zoneReward(id) {
     const z = zoneOf(id);
-    if (!z) return '\u2212' + CLUB_POINTS + ' per club';
+    if (!z) return 'no points';
     return z.rewards.map((p) => '+' + p).join(', ').replace(/, ([^,]*)$/, ' or $1');
   }
 
@@ -223,23 +225,20 @@
   }
 
   // One round for one player, given the clubs won, the zone and the tally brought into the round.
-  // kind: 'bonus' (inside your zone), 'free' (no zone, no clubs: nothing lost), 'miss' (out of the zone, or clubs lost with no zone)
+  // kind: 'bonus' (inside your zone), 'free' (no points either way this round), 'miss' (the tally reached its limit: points lost)
   // Returns { points, kind, tally (after the round), penalties (how many times the tally limit was reached) }.
   function scoreZoneRound(won, zoneId, tallyBefore) {
     const z = zoneOf(zoneId);
     let tally = tallyBefore || 0;
     if (z && won >= z.min && won <= z.max) return { points: z.rewards[won], kind: 'bonus', tally: tally, penalties: 0 };
-    if (!z) {
-      if (won === 0) return { points: 0, kind: 'free', tally: tally, penalties: 0 };
-      return { points: -CLUB_POINTS * won, kind: 'miss', tally: tally, penalties: 0 };
-    }
-    tally += won; // out of the zone: every club won this round joins the tally
+    // Out of the zone, or no zone at all: every club won this round joins the tally (a No-Zone player earns no points).
+    tally += won;
     let penalties = 0;
     while (tally >= TALLY_LIMIT) {
       tally -= TALLY_LIMIT;
       penalties++;
     }
-    return { points: penalties ? -TALLY_PENALTY * penalties : 0, kind: 'miss', tally: tally, penalties: penalties };
+    return { points: penalties ? -TALLY_PENALTY * penalties : 0, kind: penalties || z ? 'miss' : 'free', tally: tally, penalties: penalties };
   }
   // The same without a tally (what one round scores on its own).
   function scoreZone(won, zoneId) {
@@ -248,11 +247,11 @@
   }
 
   // The cost of ending a round with n clubs when you hold this zone, in CLUBS (points / 10), which is the scale the
-  // AI's card choice was tuned in. Clubs outside the zone are charged at the tally's average cost (5 points each), since the
-  // penalty only lands when the tally fills up. The AI plays against this.
+  // AI's card choice was tuned in. Clubs outside the zone (and every club with no zone) are charged at the tally's average
+  // cost (5 points each), since the penalty only lands when the tally fills up. The AI plays against this.
   function zoneUtility(zoneId) {
     const z = zoneOf(zoneId);
-    if (!z) return (n) => n;
+    if (!z) return (n) => (n * TALLY_COST_PER_CLUB) / CLUB_POINTS;
     return (n) => (n <= z.max ? -z.rewards[n] / CLUB_POINTS : (n * TALLY_COST_PER_CLUB) / CLUB_POINTS);
   }
 
@@ -272,9 +271,10 @@
     return { points: points, kinds: kinds, tallies: after, penalties: penalties };
   }
 
-  // The bounce: a total that has fallen to 30 or less (CAP_LOW) goes straight back to 100. Returns the new total and 'low' when it bounced.
+  // The bounce: a total that has fallen to 50 or less (CAP_LOW) gets 100 points added (BOUNCE_BONUS), once per round.
+  // Returns the new total and 'low' when it bounced.
   function applyCap(total) {
-    if (total <= CAP_LOW) return { total: START_POINTS, bounce: 'low' };
+    if (total <= CAP_LOW) return { total: total + BOUNCE_BONUS, bounce: 'low' };
     return { total: total, bounce: null };
   }
 
@@ -293,6 +293,6 @@
     LEVELS, DEFAULT_LEVEL, levelInfo, levelFor,
     makeCard, createDeck, shuffle, deal, nextSeat, rightOf, leaderForRound,
     legalCards, resolveBook, describeBook, scoreZone, scoreZoneRound, zoneUtility, scoreRound, applyCap, rankPlayers,
-    CLUB_POINTS, START_POINTS, CAP_LOW, TALLY_LIMIT, TALLY_PENALTY, ZONES, NO_ZONE_LABEL, zoneOf, zoneLabel, zoneReward, zonesForRound,
+    CLUB_POINTS, START_POINTS, CAP_LOW, BOUNCE_BONUS, TALLY_LIMIT, TALLY_PENALTY, ZONES, NO_ZONE_LABEL, zoneOf, zoneLabel, zoneReward, zonesForRound,
   };
 });

@@ -163,7 +163,7 @@
   // Two short status lines about the dealer's own zone, e.g. "Your zone: 0-2" / "Pays +30, +20 or +10".
   function zoneLine() {
     const z = game.state.zones.dealer;
-    if (z === null) return 'No safe zone\n\u2212' + R.CLUB_POINTS + ' per club won';
+    if (z === null) return 'No zone\nNo points earned';
     return 'Your zone: ' + R.zoneLabel(z) + '\nPays ' + R.zoneReward(z);
   }
 
@@ -179,7 +179,7 @@
     const round = roundLabel();
     for (const seat of R.SEATS) {
       UI.setActive(seat);
-      UI.setStatus({ round: round, book: gameLabel(), lead: 'Issuing safe zones', zone: R.SEAT_NAME[seat] + ': ' + (s.zones[seat] === null ? 'no zone' : R.zoneLabel(s.zones[seat])) });
+      UI.setStatus({ round: round, book: gameLabel(), lead: 'Issuing zones', zone: R.SEAT_NAME[seat] + ': ' + (s.zones[seat] === null ? 'No-Zone' : R.zoneLabel(s.zones[seat])) });
       UI.setZone(seat, s.zones[seat], true, s.tally[seat]);
       await UI.sleep(450);
     }
@@ -201,7 +201,8 @@
     UI.markHand(null);
     if (s.roundIndex % R.ROUNDS === 0) R.SEATS.forEach((seat) => setGameScore(seat, s.gamePoints[seat], false)); // a new game: everyone on 100
     UI.setStatus({ round: roundLabel(), book: gameLabel(), lead: 'Dealing\u2026' });
-    await UI.sleep(600);
+    await UI.animateDeal(); // the cards drop in one by one (about 1 second)
+    await UI.sleep(250);
 
     await zonePhase();
 
@@ -221,7 +222,7 @@
       progress.games += 1; // a game (4 rounds) is finished: Beginner is one per play, Expert Mode two
       saveProgress();
     }
-    // Show what the round produced first; any player who fell to 30 or less then bounces back to 100.
+    // Show what the round produced first; any player who fell to 50 or less then bounces (+100).
     R.SEATS.forEach((seat) => setGameScore(seat, fin.before[seat], true));
     R.SEATS.forEach((seat) => UI.setTally(seat, fin.tally[seat], true)); // Won now shows the tally carried into the next round
     await UI.sleep(700);
