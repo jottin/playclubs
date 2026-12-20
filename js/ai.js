@@ -1,7 +1,7 @@
 /*
  * CLUBS - computer opponents.
  * Estimates, for every legal card, how many club points it is likely to cost,
- * then plays the cheapest one. It plays toward the safe zone it was issued (or just avoids clubs with none). Pure logic; works in the browser and in Node.
+ * then plays the cheapest one. It plays toward the zone it was issued (or just avoids clubs with none). Pure logic; works in the browser and in Node.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./rules.js'));
@@ -123,7 +123,7 @@
    *   clubsWon: clubs this player has won so far this round,
    *   played:   every card played so far this round (including the current book),
    *   rng:      optional random source for tie-breaking
-   *   utility:  optional n => cost of ending the round with n clubs, in clubs not points (the engine passes the player's safe zone here);
+   *   utility:  optional n => cost of ending the round with n clubs, in clubs not points (the engine passes the player's zone here);
    *             defaults to the original "fewer clubs is better" scoring
    * }
    */

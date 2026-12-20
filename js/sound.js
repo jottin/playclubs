@@ -1,6 +1,6 @@
 /*
  * CLUBS - sound effects, made live with the Web Audio API (no audio files, so it works straight from file://).
- *   phip     a short card flick: a safe zone is issued to a scorecard
+ *   phip     a short card flick: a zone is issued to a scorecard
  *   slide    the same swish at about a third of the length: a card slides onto the felt
  *   shhhuuu  a longer swish: the pile of cards slides to the winner
  *   shuffle  a quick riffle of card flicks: the cards are dealt (about 500 ms)

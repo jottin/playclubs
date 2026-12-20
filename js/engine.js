@@ -1,6 +1,6 @@
 /*
  * CLUBS - game engine (state machine, no DOM, no timers).
- * The UI drives it: startRound() (safe zones are issued automatically) -> play() x4 -> completeBook() ... -> finishRound().
+ * The UI drives it: startRound() (zones are issued automatically) -> play() x4 -> completeBook() ... -> finishRound().
  * Works in the browser (window.ClubsEngine) and in Node, which is how the tests run full games.
  */
 (function (root, factory) {
@@ -65,7 +65,7 @@
       state.lastResult = null;
       state.leader = R.leaderForRound(state.roundIndex);
       state.turn = state.leader;
-      // Safe zones are issued, not chosen, and the pattern rotates one seat clockwise each round.
+      // Zones are issued, not chosen, and the pattern rotates one seat clockwise each round.
       state.zones = R.zonesForRound(state.roundIndex);
       state.phase = 'playing';
       // Beginner: each computer player (never the human dealer seat) plays a random legal card at a few unannounced books.
@@ -155,7 +155,7 @@
       return Object.assign({ gameOver: gameOver, gameComplete: gameComplete, game: state.gameIndex }, entry);
     }
 
-    // The AI plays toward its safe zone (or just avoids clubs when it has none). `extra` can override the AI context.
+    // The AI plays toward its zone (or just avoids clubs when it has none). `extra` can override the AI context.
     function aiPick(seat, extra) {
       // A planned random play (Beginner): any legal card, chosen at random.
       const planned = state.randomBooks[seat];
@@ -199,7 +199,15 @@
       return o;
     }
 
-    return { state, overall, startRound, legalCards, play, completeBook, finishRound, aiPick, setLevel };
+    // The clubs each player won over the whole match (every finished round, Expert Mode's two games together).
+    // This breaks a tie in points: fewer clubs ranks higher (see R.rankPlayers).
+    function overallClubs() {
+      const o = zeroes();
+      state.history.forEach((h) => R.SEATS.forEach((seat) => (o[seat] += h.clubs[seat])));
+      return o;
+    }
+
+    return { state, overall, overallClubs, startRound, legalCards, play, completeBook, finishRound, aiPick, setLevel };
   }
 
   return { createGame };

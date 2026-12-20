@@ -1,6 +1,6 @@
 /*
  * CLUBS - game flow: connects the engine (rules) to the UI (animations and dialogs).
- * Every game the four players get new random names (js/names.js). Each round: safe zones are issued (they rotate one seat clockwise per round), then seven books are played.
+ * Every game the four players get new random names (js/names.js). Each round: zones are issued (they rotate one seat clockwise per round), then seven books are played.
  *
  * Dev switches (URL query string), handy for testing:
  *   ?seed=123   reproducible shuffles
@@ -158,7 +158,7 @@
     UI.setScore(seat, 'game', value, animate, before);
   }
 
-  /* ---------- safe zones ---------- */
+  /* ---------- zones ---------- */
 
   // Two short status lines about the dealer's own zone, e.g. "Your zone: 0-2" / "Pays +30, +20 or +10".
   function zoneLine() {
@@ -207,11 +207,11 @@
     await zonePhase();
 
     while (game.state.phase === 'playing') {
-      const leaderName = R.SEAT_NAME[game.state.leader];
+      const leader = game.state.leader;
       UI.setStatus({
         round: roundLabel(),
         book: gameLabel() || 'Book ' + (s.bookNumber + 1) + ' of ' + R.BOOKS_PER_ROUND,
-        lead: leaderName + ' leads',
+        lead: R.SEAT_NAME[leader] + (leader === 'dealer' ? ' lead' : ' leads'), // "You lead", "Ida leads"
         zone: zoneLine(),
       });
       await playBook();
@@ -235,10 +235,12 @@
 
     // One line above the colour key: whoever scored the most points this round (ties name everyone).
     const best = Math.max.apply(null, R.SEATS.map((seat) => fin.points[seat]));
-    const roundWinners = R.SEATS.filter((seat) => fin.points[seat] === best).map((seat) => R.SEAT_NAME[seat]);
+    const roundWinnerSeats = R.SEATS.filter((seat) => fin.points[seat] === best);
+    const roundWinners = roundWinnerSeats.map((seat) => R.SEAT_NAME[seat]);
     // Say why they won: the most points, nobody lost points, or everybody lost and theirs was the smallest loss.
     const why = best > 0 ? 'scoring the most points' : best === 0 ? 'not losing points' : 'losing the fewest points';
-    const note = joinNames(roundWinners) + (roundWinners.length > 1 ? ' win' : ' wins') + ' the round by ' + why + '.';
+    const plural = roundWinners.length > 1 || roundWinnerSeats[0] === 'dealer'; // "You win", "Ida wins", "Ida and Tom win"
+    const note = joinNames(roundWinners) + (plural ? ' win' : ' wins') + ' the round by ' + why + '.';
 
     const summary = UI.showRoundSummary({
       round: roundInGame(),
@@ -271,7 +273,8 @@
   function finalScoreboardData() {
     const s = game.state;
     const totals = game.overall(); // the finished games added up (Beginner: its one game)
-    const ranked = R.rankPlayers(totals);
+    const clubs = game.overallClubs(); // every club each player won in the match: the tiebreak when points are level
+    const ranked = R.rankPlayers(totals, clubs);
     const twoGames = s.gameTotals.length > 1;
     // Beginner: one column per round (points won or lost). Expert Mode: one column per game (that game's final score), added up in Total.
     const columns = twoGames ? s.gameTotals.map((_, g) => 'Game ' + (g + 1)) : s.history.map((_, i) => 'R' + (i + 1));
@@ -281,9 +284,13 @@
         ? s.gameTotals.map((g) => ({ text: String(g[seat]), kind: '' }))
         : s.history.map((h) => ({ text: fmtPoints(h.points[seat]), kind: h.bounces[seat] ? 'bounce' : h.kinds[seat] === 'bonus' ? 'bonus' : h.points[seat] < 0 ? 'miss' : '' }));
     const winners = ranked.filter((r) => r.place === 1);
+    const mostPoints = Math.max.apply(null, R.SEATS.map((seat) => totals[seat]));
+    const levelOnPoints = R.SEATS.filter((seat) => totals[seat] === mostPoints).length > 1; // the clubs decided who is first
     let headline;
     if (winners.length === 1) {
-      headline = winners[0].seat === 'dealer' ? 'You win with the most points!' : R.SEAT_NAME[winners[0].seat] + ' wins with the most points.';
+      const you = winners[0].seat === 'dealer';
+      if (levelOnPoints) headline = (you ? 'You win' : R.SEAT_NAME[winners[0].seat] + ' wins') + ' the most points with the least clubs' + (you ? '!' : '.');
+      else headline = you ? 'You win with the most points!' : R.SEAT_NAME[winners[0].seat] + ' wins with the most points.';
     } else {
       headline = joinNames(winners.map((w) => R.SEAT_NAME[w.seat])) + ' tie for first place.';
     }
@@ -297,6 +304,7 @@
         name: R.SEAT_NAME[r.seat],
         perRound: perRound(r.seat),
         total: r.points,
+        clubs: r.clubs, // shown next to the total
       })),
     };
   }

@@ -180,15 +180,16 @@
     R.SEATS.forEach((seat) => {
       $('.name', els.cards[seat]).textContent = R.SEAT_SHORT[seat];
     });
-    // The hand label carries the human player's name, which always matches the south scorecard.
+    // The human player has no name: the south scorecard reads "You" and the hand label "Your Hand".
     const handTitle = $('.hand-title');
-    if (handTitle) handTitle.textContent = 'Your Hand (' + R.SEAT_SHORT.dealer + ')';
+    if (handTitle) handTitle.textContent = 'Your Hand';
   };
 
   // `before` (optional, Expert Mode's second game): game 1's final score, shown first in a <span> ahead of "+value".
   UI.setScore = function (seat, field, value, animate, before) {
     const b = $('[data-field="' + field + '"]', els.cards[seat]);
     const split = before !== null && before !== undefined;
+    if (field === 'game') els.cards[seat].dataset.score = String(value); // this game's score: used to see whether an Over penalty would bounce
     if (b.textContent === (split ? before + '|' : '') + value && b.querySelectorAll('span').length === (split ? 2 : 0)) return; // already showing this
     if (!split) b.textContent = value;
     else b.innerHTML = '<span>' + before + '</span><span>|</span>' + value;
@@ -198,27 +199,53 @@
       b.classList.add('bump');
     }
   };
+  // Colour of an Over count (the clubs that count toward the 6-club penalty), only ever for points that are gained or lost:
+  //   ''       0, 1 or 2: nothing is at risk (default white)
+  //   'warn'   3, 4 or 5: orange, one step from a penalty
+  //   'bad'    6 or more: the penalty is coming (red)
+  //   'bounce' 6 or more AND the -30 takes the player's game score to 50 or below, so a +100 bounce follows (blue)
+  function overLevel(count, score) {
+    if (count < R.TALLY_LIMIT) return count >= 3 ? 'warn' : '';
+    const after = score - R.TALLY_PENALTY * Math.floor(count / R.TALLY_LIMIT);
+    return after <= R.CAP_LOW ? 'bounce' : 'bad';
+  }
+  // data-lvl colours the zone number and the arrow, data-over-lvl the Over number (see styles.css).
   function refreshZoneState(seat) {
     const card = els.cards[seat];
     const zone = card.dataset.zone;
     if (zone === undefined) {
       delete card.dataset.bidState;
+      delete card.dataset.lvl;
+      delete card.dataset.overLvl;
       return;
     }
     const won = Number(card.dataset.won || 0);
+    const tally = Number(card.dataset.tally || 0);
+    const score = Number(card.dataset.score === undefined ? R.START_POINTS : card.dataset.score);
     if (zone === 'none') {
-      // no zone: every club joins the Over count, so the club count turns red from the first club (no arrow, the zone is left alone)
+      // no zone: every club joins the Over count (no arrow, the zone is left alone). The No-Zone number only takes a colour once a club is won.
+      const lvl = overLevel(tally + won, score);
       if (won > 0) card.dataset.bidState = 'deficit';
       else delete card.dataset.bidState;
+      card.dataset.lvl = won > 0 ? lvl : '';
+      card.dataset.overLvl = lvl;
       return;
     }
     const z = R.zoneOf(Number(zone));
-    // over the zone: red \u25B2. In the zone: green \u2713. Some clubs won but still short of the zone: red \u25BC. No clubs yet: neutral.
+    // over the zone: an arrow (every club joins the Over count). In the zone: green \u2713. No clubs yet: neutral.
     // A zone that allows 0 clubs (0-2) is not green until a club has actually been played into a book this round
     // (or the round is over), so it does not light up for nothing. Winning clubs inside the zone is green as always.
     const inZone = won >= z.min && won <= z.max;
     const live = won > 0 || clubsPlayed > 0 || booksDone >= R.BOOKS_PER_ROUND;
     card.dataset.bidState = won > z.max ? 'over' : inZone && live ? 'exact' : won > 0 && !inZone ? 'under' : 'waiting';
+    if (won > z.max) {
+      const lvl = overLevel(tally + won, score);
+      card.dataset.lvl = lvl;
+      card.dataset.overLvl = lvl;
+    } else {
+      card.dataset.lvl = '';
+      card.dataset.overLvl = overLevel(tally, score); // a carried count of 3, 4 or 5 is orange from the start of the round
+    }
   }
   let booksDone = 0; // books finished so far this round
   let clubsPlayed = 0; // clubs that have been played into a finished book this round
@@ -246,7 +273,7 @@
   }
 
   // Each scorecard has two lines of numbers:
-  //   zone holder:  "In-Zone: n" = clubs won this round while still inside the zone (0, 1 or 2; back to 0 with a red arrow once a
+  //   zone holder:  "In-Zone: n" = clubs won this round while still inside the zone (0, 1 or 2; back to 0 with an arrow once a
   //                 third club takes the player out of the zone), and "Over: n" = the clubs counted toward the penalty (carries from round to round)
   //   no zone:      "No-Zone: n" = clubs won this round, and "Over: n" = the Over count including every club won this round (no points are earned)
   // zone: 0 or null (no zone this round). tally: the Over count carried into this round.
@@ -282,6 +309,7 @@
   // The round is over: Over shows the count that carries into the next round.
   UI.setTally = function (seat, tally, animate) {
     els.cards[seat].dataset.tally = String(tally);
+    els.cards[seat].dataset.overLvl = tally >= 3 ? 'warn' : ''; // the carried count (3, 4 or 5 is orange); the zone number and arrow keep the round's colour
     setField(seat, 'won', String(tally), animate);
   };
 
@@ -294,6 +322,9 @@
       const card = els.cards[seat];
       delete card.dataset.zone;
       delete card.dataset.bidState;
+      delete card.dataset.lvl;
+      if (Number(card.dataset.tally || 0) >= 3) card.dataset.overLvl = 'warn'; // a carried count of 3, 4 or 5 stays orange
+      else delete card.dataset.overLvl;
       card.dataset.won = '0';
       booksDone = 0;
       clubsPlayed = 0;
@@ -638,7 +669,7 @@
           '<tr class="' + (r.place === 1 ? 'winner' : '') + '"><td><span class="place">' + ORDINAL[r.place] + '</span></td>' +
           '<td class="who">' + r.name + '</td>' +
           r.perRound.map((p) => '<td class="' + p.kind + '">' + p.text + '</td>').join('') +
-          '<td class="total">' + r.total + '</td></tr>'
+          '<td class="total">' + r.total + ' <span class="thintxt">\u2663</span>' + r.clubs + '</td></tr>'
       )
       .join('');
     const head = d.columns.map((c) => '<th>' + c + '</th>').join('');

@@ -16,20 +16,21 @@
   // Bottom -> left -> top -> right is clockwise on screen.
   const SEATS = ['dealer', 'west', 'north', 'east'];
   // Display names. These are plain objects that setPlayerNames() rewrites at the start of every game
-  // (the game picks four random names); the defaults below are what you see without that.
-  const SEAT_NAME = { dealer: 'Dealer (You)', west: 'West', north: 'North', east: 'East' };
-  const SEAT_TITLE = { dealer: 'Dealer (You)', west: 'Player West', north: 'Player North', east: 'Player East' };
-  // SEAT_SHORT is the plain name: the south scorecard and the "Your Hand (<name>)" label use it, everything else uses SEAT_NAME.
-  const SEAT_SHORT = { dealer: 'Dealer', west: 'West', north: 'North', east: 'East' };
+  // (the game picks random names for the three computer players); the defaults below are what you see without that.
+  // The human (dealer seat, the south player) never gets a name: it is always "You" (scorecard, dialogs, summaries).
+  const SEAT_NAME = { dealer: 'You', west: 'West', north: 'North', east: 'East' };
+  const SEAT_TITLE = { dealer: 'You', west: 'Player West', north: 'Player North', east: 'Player East' };
+  // SEAT_SHORT is the plain name used on the scorecards; it only differs from SEAT_NAME for the default (unnamed) players.
+  const SEAT_SHORT = { dealer: 'You', west: 'West', north: 'North', east: 'East' };
   const DEFAULT_NAMES = { name: Object.assign({}, SEAT_NAME), title: Object.assign({}, SEAT_TITLE), short: Object.assign({}, SEAT_SHORT) };
 
-  // names = { dealer: 'Hugo', west: 'Ida', ... }. The human (dealer seat) is shown as "Hugo (You)" in dialogs and summaries;
-  // the south scorecard and the hand label use the plain name (SEAT_SHORT).
+  // names = { dealer: 'Hugo', west: 'Ida', ... }. Only the three computer players take their names from the list;
+  // the human (dealer seat) stays "You".
   function setPlayerNames(names) {
     SEATS.forEach((seat) => {
-      const label = seat === 'dealer' ? names[seat] + ' (You)' : names[seat];
-      SEAT_NAME[seat] = label;
-      SEAT_TITLE[seat] = label;
+      if (seat === 'dealer') return;
+      SEAT_NAME[seat] = names[seat];
+      SEAT_TITLE[seat] = names[seat];
       SEAT_SHORT[seat] = names[seat];
     });
   }
@@ -46,7 +47,7 @@
   const ROUNDS = 4; // every player leads one round (and holds each zone once); this is one "game"
 
   // Difficulty levels. The Settings dialog has one switch, Expert Mode: off = Beginner (the default), on = Expert.
-  //   Beginner  1 game (4 rounds). Plays toward its own safe zone using the odds, but every computer player also plays one
+  //   Beginner  1 game (4 rounds). Plays toward its own zone using the odds, but every computer player also plays one
   //             random legal card at a random book in every round (randomPlays: 1), so the opponents are beatable and a
   //             new player can learn the game. (Simulated: a careful player wins about 27% against the same look-ahead-free
   //             opponents with 1 random play, about 32% with 2.)
@@ -172,8 +173,8 @@
   }
 
   /*
-   * Safe zone and scoring (version 4).
-   * Nobody bids: at the start of each round every player but one is ISSUED the same safe zone, 0-2, and one player gets none.
+   * Zone and scoring (version 5).
+   * Nobody bids: at the start of each round every player but one is ISSUED the same zone, 0-2, and one player gets none.
    * Everyone starts the game with 100 points.
    *   zone 0-2   finish with no clubs  +30   |   1 club  +20   |   2 clubs  +10
    *   more than 2 clubs: out of the zone. No points that round, and every club won is added to the player's TALLY (the "Over" count
@@ -182,7 +183,8 @@
    *   no zone this round: no points are earned, and EVERY club won is added to the tally. The same Over rules apply, so the only
    *   points a No-Zone player can lose come from the tally reaching 6.
    * A game total that falls to 50 or less bounces: 100 points are ADDED to it (50 becomes 150, 30 becomes 130).
-   * The player with the MOST points after the last round wins.
+   * The player with the MOST points after the last round wins. A tie in points is broken by the clubs won over the whole match:
+   * the player who won FEWER clubs ranks higher (rankPlayers); players still level share the place.
    * A new game (Expert Mode has two) starts everyone on 100 points with empty tallies.
    * A player with no zone has zone null; the one zone is numbered 0.
    */
@@ -279,11 +281,20 @@
   }
 
   // Most points first; ties share a place and the next place follows on (1, 1, 2, 3).
-  function rankPlayers(totals) {
-    const rows = SEATS.map((seat) => ({ seat: seat, points: totals[seat] === undefined ? START_POINTS : totals[seat] }));
-    rows.sort((a, b) => b.points - a.points); // stable: ties keep table order
+  // Final standings. `totals` = seat -> points. `clubs` (optional) = seat -> the clubs each player won over the whole match.
+  // Players are ordered by points, highest first. A tie in points is broken by the clubs: the player who won FEWER clubs
+  // ranks higher, because the game rewards winning fewer clubs. Players who are still level on both share a place.
+  // Places are dense (1, 1, 2, 3), so a tie for the last spot shares the place above it and "4th" is never shared.
+  function rankPlayers(totals, clubs) {
+    const rows = SEATS.map((seat) => ({
+      seat: seat,
+      points: totals[seat] === undefined ? START_POINTS : totals[seat],
+      clubs: clubs && clubs[seat] !== undefined ? clubs[seat] : 0,
+    }));
+    rows.sort((a, b) => b.points - a.points || a.clubs - b.clubs); // stable: still-level players keep table order
     rows.forEach((row) => {
-      row.place = 1 + new Set(rows.filter((r) => r.points > row.points).map((r) => r.points)).size;
+      const better = rows.filter((r) => r.points > row.points || (r.points === row.points && r.clubs < row.clubs));
+      row.place = 1 + new Set(better.map((r) => r.points + ':' + r.clubs)).size;
     });
     return rows;
   }

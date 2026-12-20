@@ -35,8 +35,8 @@
     'Vince', 'Virginie', 'Walter', 'Wanda', 'Wendy', 'Whitney', 'Wilfred', 'William', 'Wilma',
   ];
 
-  // The human player's name sits on the south scorecard and in the "Your Hand (<name>)" label,
-  // so the human gets a short name.
+  // The human player (seat 0) shows as "You" and does not use its name, but it is still picked first, from the short
+  // names, so the three computer players get the same names for the same ?seed= as before.
   const MAX_HUMAN_LENGTH = 6;
 
   // Four different names, one per seat. `rng` makes picks reproducible (the ?seed= switch).
