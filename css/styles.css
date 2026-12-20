@@ -365,14 +365,19 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 0 22px rgba(70, 105, 255, 0.45), 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
-/* Live bid status: neutral while you still need clubs, green when you are exactly on your bid, red once over */
+/* Live zone status: green while inside the zone 0, 1, or 2, orange if over count is 3, 4, or 5, red if 6 or more with a -30 penalty, blue if count takes the score to 50 or below with a +100 bounce. (data-lvl colors the zone number and the arrow, data-over-lvl the Over number) */
+:root { --warn: #ffcc66; }
 .scorecard[data-bid-state="exact"] .bidline b[data-field="zone"] { color: var(--good); }
-.scorecard[data-bid-state="over"] .bidline b { color: var(--bad); }
 .scorecard[data-bid-state="exact"] .bidline span:first-of-type::after { content: " \2713"; color: var(--good); font-weight: 700; }
-.scorecard[data-bid-state="over"] .bidline span:first-of-type::after { content: " \25B2"; color: var(--bad); font-size: 0.8em; }
+.scorecard[data-bid-state="over"] .bidline span:first-of-type::after { content: " \25B2"; font-size: 0.8em; }
 .scorecard[data-bid-state="under"] .bidline b { color: var(--bad); }
 .scorecard[data-bid-state="under"] .bidline span:first-of-type::after { content: " \25BC"; color: var(--bad); font-size: 0.8em; }
-.scorecard[data-bid-state="deficit"] .bidline b[data-field="zone"] { color: var(--bad); }
+.scorecard[data-lvl="warn"] .bidline b[data-field="zone"], .scorecard[data-lvl="warn"] .bidline span:first-of-type::after { color: var(--warn); }
+.scorecard[data-lvl="bad"] .bidline b[data-field="zone"], .scorecard[data-lvl="bad"] .bidline span:first-of-type::after { color: var(--bad); }
+.scorecard[data-lvl="bounce"] .bidline b[data-field="zone"], .scorecard[data-lvl="bounce"] .bidline span:first-of-type::after { color: var(--bounce); }
+.scorecard[data-over-lvl="warn"] .bidline b[data-field="won"] { color: var(--warn); }
+.scorecard[data-over-lvl="bad"] .bidline b[data-field="won"] { color: var(--bad); }
+.scorecard[data-over-lvl="bounce"] .bidline b[data-field="won"] { color: var(--bounce); }
 .scorecard .bidline span { display: inline-block; white-space: nowrap; }
 .scorecard .bidline span:first-of-type { margin-right: .85em; }
 .scorecard .bidline + p b > span { color: rgba(255, 255, 255, 0.8); font-weight: normal; margin-right: .1em; }
@@ -700,7 +705,7 @@ button { font: inherit; color: inherit; }
 .score-table:has(.winner) th { border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 10px; }
 .score-table:has(.winner) tr.winner td { border: none; padding-top: 8px; padding-bottom: 10px; }
 .score-table .who { text-align: left; font-weight: 600; white-space: nowrap; }
-.score-table .total { font-weight: 700; color: #fff; }
+.score-table .total { font-weight: 600; color: #fff; }
 .score-table .zone-ico { width: 20px; height: 20px; vertical-align: text-bottom; }
 .score-table tr.winner td {background: rgba(251, 191, 36, 0.12);}
 .score-table tr.winner td:first-child { border-radius: 5px 0 0 5px; }
@@ -711,6 +716,7 @@ button { font: inherit; color: inherit; }
 .score-table td.over, .score-table td.miss { color: var(--bad); }
 .place { display: inline-block; font-size: .85em; font-weight: 700; color: rgba(255, 255, 255, 0.78); }
 .winner .place { color: #fbbf24; }
+.thintxt { font-weight: 100; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 
 @media (max-width: 440px) {
   .score-table th, .score-table td { font-size: 13px; padding-left: 3px; padding-right: 3px; }
