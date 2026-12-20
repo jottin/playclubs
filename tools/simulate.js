@@ -1,5 +1,5 @@
 /*
- * Plays many full games with the AI and reports how the assigned safe zones behave.
+ * Plays many full games with the AI and reports how the assigned zones behave.
  * Usage: node tools/simulate.js [--games 6000] [--random 0]   (--random N: N random legal plays per computer player per round, as in Beginner)
  */
 'use strict';
@@ -15,7 +15,7 @@ const pct = (x) => (100 * x).toFixed(1) + '%';
 const slots = {}; // 'none' | 0 | 1 | 2 -> { n, points, hit }
 const finals = [];
 const seatWin = { dealer: 0, west: 0, north: 0, east: 0 };
-let tie = 0, gap = 0, low = 0, high = 0, rounds = 0, clubSum = 0, zeroClubs = 0;
+let tie = 0, tieAfter = 0, gap = 0, low = 0, high = 0, rounds = 0, clubSum = 0, zeroClubs = 0;
 for (let g = 0; g < GAMES; g++) {
   const st = playGame(1e5 + g, (r) => {
     const key = r.zone === null ? 'none' : r.zone;
@@ -23,9 +23,13 @@ for (let g = 0; g < GAMES; g++) {
     c.n++; c.points += r.points; if (r.kind === 'bonus') c.hit++;
     rounds++; clubSum += r.clubs; if (r.clubs === 0) zeroClubs++;
   }, RANDOM);
-  const ranked = R.rankPlayers(st.gamePoints);
+  const clubs = { dealer: 0, west: 0, north: 0, east: 0 }; // clubs won in the whole game: the tiebreak
+  st.history.forEach((h) => R.SEATS.forEach((s) => (clubs[s] += h.clubs[s])));
+  const level = R.rankPlayers(st.gamePoints); // points only
+  if (level.filter((x) => x.place === 1).length > 1) tie++;
+  const ranked = R.rankPlayers(st.gamePoints, clubs); // points, then fewer clubs
   const top = ranked.filter((x) => x.place === 1);
-  if (top.length > 1) tie++;
+  if (top.length > 1) tieAfter++;
   top.forEach((t) => (seatWin[t.seat] += 1 / top.length));
   gap += ranked[0].points - ranked[3].points;
   R.SEATS.forEach((s) => { finals.push(st.gamePoints[s]); });
@@ -40,6 +44,6 @@ console.log('average points per round by slot:');
   console.log('  ' + label.padEnd(8) + (c.points / c.n).toFixed(2).padStart(6) + (k === 'none' ? '' : '   hit ' + pct(c.hit / c.n)));
 });
 console.log('clubs won per player-round ' + (clubSum / rounds).toFixed(2) + ', rounds with no clubs ' + pct(zeroClubs / rounds));
-console.log('average final ' + avg.toFixed(1) + ' (sd ' + sd.toFixed(1) + '), first-to-last gap ' + (gap / GAMES).toFixed(1) + ', tie for 1st ' + pct(tie / GAMES));
+console.log('average final ' + avg.toFixed(1) + ' (sd ' + sd.toFixed(1) + '), first-to-last gap ' + (gap / GAMES).toFixed(1) + ', tie for 1st on points ' + pct(tie / GAMES) + ', still tied after the fewest-clubs tiebreak ' + pct(tieAfter / GAMES));
 console.log('bounces per game (a total of ' + R.CAP_LOW + ' or less gets +' + R.BOUNCE_BONUS + '): ' + (low / GAMES).toFixed(2));
 console.log('share of wins by seat: ' + Object.keys(seatWin).map((k) => k + ' ' + pct(seatWin[k] / GAMES)).join(', '));
