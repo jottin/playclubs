@@ -95,7 +95,7 @@
       <!-- Full-width felt; this wrapper keeps the scorecards and table within a readable width -->
       <div id="board-inner">
         <div id="status" aria-live="polite">
-          <div id="status-brand" class="status-item at-tl"><span aria-hidden="true"><svg class="brandmark" aria-hidden="true"><use href="#s-clubs"/></svg></span><span><strong>play</strong><strong>clubs</strong><small>v4</small></span></div>
+          <div id="status-brand" class="status-item at-tl"><span aria-hidden="true"><svg class="brandmark" aria-hidden="true"><use href="#s-clubs"/></svg></span><span><strong>play</strong><strong>clubs</strong><small>v5</small></span></div>
           <div id="status-lead" class="status-item"></div>
           <div id="status-round" class="status-item"></div>
           <div id="status-book" class="status-item"></div>
@@ -134,7 +134,7 @@
         </section>
         <section class="scorecard" data-seat="dealer">
           <svg class="zone-badge" aria-hidden="true"><use href="#s-zone"/></svg>
-          <h2 class="name">Dealer</h2>
+          <h2 class="name">You</h2>
           <p class="bidline"><span>Zone:&nbsp;<b data-field="zone">&ndash;</b></span><span>Over:&nbsp;<b data-field="won">0</b></span></p>
           <p>Score: <b data-field="game">100</b></p>
         </section>
@@ -146,7 +146,7 @@
 
     <!-- Dealers hand - book confirmation dialog overlays this area -->
     <section id="hand-area" aria-label="Your hand">
-      <h2 class="hand-title">Your Hand (Dealer)</h2>
+      <h2 class="hand-title">Your Hand</h2>
       <div id="hand"></div>
 
       <!-- Deal button: waits in the middle of the (still empty) hand area at the start of every game -->
@@ -224,13 +224,13 @@
             <p class="action-row"><a class="btn tip-btn" href="#leave-tip">Leave a tip!</a></p>
 
             <h4>Credits</h4>
-            <p>Made with loving care by <a target="_blank" href="https://x.com/jottin">jottin</a>. Latest release is version 4.</p>
+            <p>Made with loving care by <a target="_blank" href="https://x.com/jottin">jottin</a>. Latest release is version 5.</p>
           </div>
     </section>
     <section class="page-card" id="rules" aria-labelledby="rules-title">
       <h2 class="page-title" id="rules-title">Clubs Game Rules</h2>
       <div class="prose">
-          <p>Clubs is a trick-taking card game in which club cards decide the score. Every player starts a game with a score of 100 points, and the player with the most points after the last round wins. At the start of each round, every player except one is issued a zone: 0, 1, or 2 clubs earn points&mdash;the fewer clubs won, the more points earned. When a zone is exceeded, clubs add up toward a penalty. If a player&rsquo;s score drops to 50 or below after a round, they receive a bounce reward.</p>
+          <p>Clubs is a trick-taking card game in which club cards decide the score. Every player starts a game with a score of 100 points, and the player with the most points after the last round wins (a tie is decided by the fewest clubs won). At the start of each round, every player except one is issued a zone: 0, 1, or 2 clubs earn points&mdash;the fewer clubs won, the more points earned. When a zone is exceeded, clubs add up toward a penalty. If a player&rsquo;s score drops to 50 or below after a round, they receive a bounce reward.</p>
 
           <h4>1. Objective &amp; Scoring</h4>
           <p>During each round, players try to finish inside their zone and win as few clubs as they can. Only clubs won in books count towards scores, not the number of books or the face value of a card. Scores are totaled up when the round ends.</p>
@@ -248,6 +248,7 @@
           <p>Winning no clubs never costs points. For example, In-Zone: won 0 scores +30. In-Zone: won 3 scores 0 and adds 3 to Over. No-Zone: won 0 scores 0. No-Zone: won 2 scores 0 and adds 2 to Over.</p>
           <p><b>Over count:</b> when a player in a zone wins 3 or more clubs in a round, every club won from that round is added to the player&rsquo;s Over count and carries from round to round within the game. Each time a player&rsquo;s Over count reaches 6, 30 points are deducted at the end of the round and the count drops by 6, so any extra carries over. For example, with an Over count of 4, winning 6 more clubs makes 10, so you lose 30 points and carry 4 into the next round. 1 or 2 clubs won In-Zone never get added to the Over count, but all clubs won in No-Zone get added.</p>
           <p><b>Bouncing:</b> after each round, a player who drops to 50 or below gets 100 points added back to their score. Round summaries show bounce results in blue.</p>
+          <p><b>Tiebreaker:</b> if players tie on points at the end of the game, the player who won the fewest clubs ranks higher. This applies to every tied place (1st, 2nd, and 3rd). Players who are tied on both points and clubs share the place, but clubs never outrank points. The final scoreboard shows each player&rsquo;s clubs next to their score.</p>
 
           <h4>2. Setup &amp; Dealing</h4>
           <p>Every round starts with a fresh shuffle of a 52-card deck. Each of the four players gets dealt 7 cards; the other 24 are set aside and not used in the round, so the number of clubs in play varies. Aces are highest and 2s are lowest. Each round consists of 7 winnable books or tricks.</p>
@@ -293,7 +294,7 @@
             <p>While 3, 4, or 5 players can play Clubs with a standard 52-card deck, Playclubs.net accommodates four players only. To play with 3 or 5 players, the number of rounds change: 3 players play 3 rounds and 5 players play 5 rounds. 7 cards are dealt to each player.</p>
 
             <h4>How do I win?</h4>
-            <p>After the last round, the player with the most points wins. In Beginner Mode, a game is 4 rounds. In Expert Mode, you play two games of 4 rounds, and the two game scores are added together.</p>
+            <p>After the last round, the player with the most points wins. In Beginner Mode, a game is 4 rounds. In Expert Mode, you play two games of 4 rounds, and the two game scores are added together. If players tie on points, the player who won the fewest clubs wins the tie.</p>
 
             <h4>How are zone points awarded?</h4>
             <p>Zone points are awarded by winning fewer clubs. Winning no clubs pays the most at +30, one club pays +20, and two clubs pay +10. Winning more than two clubs in a zone doesn&rsquo;t earn or cost points, but the additional clubs won add up in your Over count, and a count of 6 costs 30 points.</p>

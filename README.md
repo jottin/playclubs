@@ -1,4 +1,4 @@
-# Clubs (playclubs.net) - Version 4
+# Clubs (playclubs.net) - Version 5
 (one page: the game, a menu, and the About, Rules, FAQs, Leave a Tip and Privacy sections below it)
 
 Clubs is a trick-taking card game in which club cards decide the score. In a standard game where you face off against 3 opponents, all 4 players start their score at 100 and fight to win points. Points can be won or lost through each round as players stay inside or go over their zone. End the round inside your zone to win points. Go over it, and your clubs start to add up against you!
@@ -85,19 +85,29 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
 6. **Scorecards** show two lines of numbers plus Score. A player holding the zone sees `In-Zone` (clubs won this round while still inside
    the zone: 0, 1 or 2) and `Over` (the Over count). A green check mark follows In-Zone while the player is inside the zone, and for 0 clubs
    it only turns green once a club has been played into a finished book this round (or the round ends), so it never lights up for nothing
-   (`UI.setRoundProgress` in `ui.js`, called from `game.js`). A third club takes the player out of the zone: In-Zone goes back to 0 with a red triangle,
+   (`UI.setRoundProgress` in `ui.js`, called from `game.js`). A third club takes the player out of the zone: In-Zone goes back to 0 with a triangle,
    and every club won this round is added to Over (while the round is being played, Over shows the count plus those clubs; at the round's end it
-   shows the count after any penalty). The player with No-Zone sees `No-Zone` (clubs won this round, red once it is above 0) and `Over` (the held count
+   shows the count after any penalty). The player with No-Zone sees `No-Zone` (clubs won this round) and `Over` (the held count
    plus every club won this round; at the round's end, the count after any penalty), because with No-Zone every club joins the count. Check marks and triangles only ever follow the first value. `UI.setZone`, `UI.setWon`, `UI.setTally` and `refreshZoneState`
-   in `ui.js` drive it; the labels are swapped from code, and the CSS keys off `data-bid-state` and `data-zone` on the scorecard.
+   in `ui.js` drive it; the labels are swapped from code, and the CSS keys off `data-bid-state`, `data-zone`, `data-lvl` and `data-over-lvl` on the scorecard.
+   **Scorecard colours** follow the points at stake, never a single club: an Over count of 3, 4 or 5 is orange (`--warn: #ffcc66`, including a count carried into a new round),
+   6 or more is red (the -30 penalty), and 6 or more that takes the game score to 50 or below is blue (a +100 bounce follows); 0, 1 or 2 stays white, and the green check mark is
+   unchanged. `overLevel` in `ui.js` decides it. `data-lvl` colours the zone number and the triangle (they keep the round's red or blue until the next deal) and `data-over-lvl`
+   colours the Over number (after the round: orange for a carried 3, 4 or 5, otherwise white). With No-Zone the number only takes a colour once a club has been won this round.
    Round Points appear only in the round summary dialog (Player, Zone, Over, Round, Game). Zone is the number of clubs won that round, and a small target icon follows the name of each player who held the
    0-2 zone. Over is the count carried into the next round (for every player, including the one with No-Zone). A round total is red only when it is below 0.
    The round summary has one line under the table: "X wins the round." (ties name everyone;
-   the highest points that round), or "X wins the game." after the last round (the highest total; "X and Y tie for the win." on a tie).
+   the highest points that round), or "X wins the game." after the last round (the highest total; a tie in points goes to the player who won fewer clubs, see Tiebreaker below; "X and Y tie for first place." only if still level).
    A colour key follows it: green (+) In-Zone, red (−) Over, blue (−) Bounce +100; a round that caused a bounce is blue in the ROUND column.
    The Beginner final scoreboard shows the same key; the Expert final (game totals only) does not.
-7. **Final ranking** uses shared places when game points are equal (1st, 1st, 2nd, 3rd: the next place follows on, nothing is skipped). Totals include the bounces, so
-   they can differ from the sum of the rounds.
+7. **Final ranking and Tiebreaker.** Players are ranked by points. When players are level on points, the player who won the **fewest clubs over the whole game**
+   (both games added together in Expert Mode) ranks higher, because the game rewards winning fewer clubs. It applies to every tied place (1st, 2nd and 3rd), and no
+   points or scoring rules change. Players still level on both points and clubs share a place (1st, 1st, 2nd, 3rd: the next place follows on, nothing is skipped), so a
+   tie for the last spot shows as 3rd and 3rd and **4th place can never be shared**. Clubs never outrank points; they only decide ties. There is no second tiebreaker. `R.rankPlayers(totals, clubs)` does the sorting; the
+   clubs come from `game.overallClubs()` (every finished round's `history[].clubs`). The final scoreboard shows each total with the clubs next to it (`170 ♣2`).
+   Totals include the bounces, so they can differ from the sum of the rounds. Measured with `tools/simulate.js`: a tie for first on points happens in about 16% of Beginner
+   games and 9% of Expert games; after the fewest-clubs tiebreak that falls to about 4.2% and 0.9%. Nobody's seat advantage changes.
+8. **The human player is always "You"** (south scorecard, "Your Hand", round summary, dialogs, final scoreboard); only the three computer players get random names.
 
 ## Suit icons and player names
 
@@ -105,9 +115,9 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
   `#s-hearts`, `#s-spades`, 240x240 viewBox). Cards and the table watermark all `<use>` them, and colour comes from CSS.
   Red cards also colour their rank letters (`.card.red .val`).
 - `js/names.js` holds the name list: every retired Atlantic hurricane name plus the six current rotating lists
-  (224 names). `pickNames` gives each game four different names; the human (dealer seat) gets a name of 6 letters
-  or fewer so it fits the scorecard. `R.setPlayerNames` pushes them into `SEAT_NAME` / `SEAT_TITLE`, which
-  every dialog and scoreboard reads ("Name (You)" for the human). `SEAT_SHORT` holds the plain names for the south scorecard and the "Your Hand (Name)" label. With `?seed=N` the names are reproducible too.
+  (224 names). `pickNames` gives each game random names for the three computer players. The human (dealer seat, the south
+  player) has no name and always reads "You" (scorecard, dialogs, round summary and final scoreboard); the hand
+  label reads "Your Hand". `R.setPlayerNames` pushes the computer names into `SEAT_NAME` / `SEAT_TITLE` / `SEAT_SHORT`. With `?seed=N` the names are reproducible too.
 
 ## Zone badge
 
@@ -193,11 +203,11 @@ edit its recipe or `Sound.LEVEL` / `Sound.TRIM` in `sound.js`. `sounds-preview/*
 how often the zone is held (0-2 clubs), plus the spread of final scores, ties and seat fairness. The AI plays each card toward
 its zone (or just avoids clubs with none) and ignores everyone else's. Measured with 6000 games under the version 4 scoring (Beginner-style random plays):
 0-2 averages +12.2 per round (inside the zone 67% of the time), No-Zone -5.0 (only Over penalties), clubs won per player-round 1.75, and 43% of rounds end with no clubs.
-Average final 138 (sd 34), first-to-last gap 75, a tie for first about 15%, each seat wins about a quarter of the games, and a bounce (50 or less, +100)
+Average final 138 (sd 34), first-to-last gap 75, a tie for first on points about 16% (about 4% after the fewest-clubs tiebreak), each seat wins about a quarter of the games, and a bounce (50 or less, +100)
 happens about once in 4 games (0.25 per game). Scores climb above 100 on average because the zone pays far more than the penalties take; a game with no bounce tops out at 190
 (three zone rounds at +30 and one No-Zone round with no clubs), but a bounce can push it higher: 200 is reachable (a player falls to 40, bounces to 140, then wins two more +30 rounds), and the theoretical ceiling is 230 (12 clubs won in one round, then three +30 rounds), which is practically out of reach. Nothing bounces from above. A 30-point loss from the Over count
 happens about 2.5 times per game across the four players. Compared with version 3: the player with No-Zone is about 16 points behind the others after
-round 1 instead of about 30, and still wins as often as any seat. In Expert Mode ties for first are about 10%.
+round 1 instead of about 30, and still wins as often as any seat. In Expert Mode ties for first on points are about 9% (about 1% after the tiebreak).
 
 ## Next steps toward iPhone / Android
 
