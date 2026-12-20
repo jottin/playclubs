@@ -126,7 +126,7 @@ test('only three winning explanations exist', () => {
 test('book dialog titles match the spec', () => {
   const titles = ['dealer', 'west', 'north', 'east'].map((w) =>
     R.describeBook({ winner: w, reason: 'highest-lead-suit', clubs: 0 }).title);
-  assert.deepEqual(titles, ['Dealer (You) won the book!', 'Player West won the book!', 'Player North won the book!', 'Player East won the book!']);
+  assert.deepEqual(titles, ['You won the book!', 'Player West won the book!', 'Player North won the book!', 'Player East won the book!']);
 });
 
 test('scoring: zone 0-2 pays 30 / 20 / 10 for 0 / 1 / 2 clubs; more clubs are tallied; with no zone every club is tallied and no points are earned', () => {
@@ -215,6 +215,52 @@ test('final ranking: most points first, ties share a place', () => {
   // Two tied at the top: the next players are 2nd, not 3rd.
   const tied = R.rankPlayers({ dealer: 100, west: 100, north: 60, east: 60 });
   assert.deepEqual(tied.map((r) => r.place), [1, 1, 2, 2]);
+});
+
+test('tiebreak: level on points, the player who won FEWER clubs ranks higher; players level on both share a place', () => {
+  // The screenshot case: all four on 170, ranked by clubs 2, 3, 5, 8.
+  const four = R.rankPlayers({ dealer: 170, west: 170, north: 170, east: 170 }, { dealer: 2, west: 8, north: 3, east: 5 });
+  assert.deepEqual(four.map((r) => [r.seat, r.place]), [['dealer', 1], ['north', 2], ['east', 3], ['west', 4]]);
+  // A tie for first, decided by clubs; the rest is untouched.
+  const top = R.rankPlayers({ dealer: 140, west: 140, north: 120, east: 90 }, { dealer: 9, west: 4, north: 1, east: 0 });
+  assert.deepEqual(top.map((r) => [r.seat, r.place]), [['west', 1], ['dealer', 2], ['north', 3], ['east', 4]]);
+  // Clubs never lift a player above someone with more points.
+  const points = R.rankPlayers({ dealer: 100, west: 110, north: 90, east: 80 }, { dealer: 0, west: 20, north: 0, east: 0 });
+  assert.deepEqual(points.map((r) => r.seat), ['west', 'dealer', 'north', 'east']);
+  // Still level on points AND clubs: they share the place (and the next place is the next number).
+  const level = R.rankPlayers({ dealer: 130, west: 130, north: 100, east: 70 }, { dealer: 6, west: 6, north: 2, east: 2 });
+  assert.deepEqual(level.map((r) => r.place), [1, 1, 2, 3]);
+  // A tie for the last spot shares the place above it, so 4th is never shared.
+  const last = R.rankPlayers({ dealer: 150, west: 120, north: 90, east: 90 }, { dealer: 1, west: 1, north: 5, east: 5 });
+  assert.deepEqual(last.map((r) => r.place), [1, 2, 3, 3]);
+  // No clubs given: the same as before (points only).
+  assert.deepEqual(R.rankPlayers({ dealer: 100, west: 100, north: 60, east: 60 }).map((r) => r.place), [1, 1, 2, 2]);
+});
+
+test('tiebreak: 4th place is never shared, over many real games; the club totals add up', () => {
+  const E = require('../js/engine.js');
+  for (let seed = 1; seed <= 150; seed++) {
+    const g = E.createGame({ rng: mulberry32(seed), randomPlays: 1 });
+    let guard = 0;
+    while (g.state.phase !== 'game-over' && guard++ < 2000) {
+      g.startRound();
+      while (g.state.phase === 'playing') {
+        while (g.state.phase === 'playing' && g.state.book.length < 4) { const seat = g.state.turn; g.play(seat, g.aiPick(seat).id); }
+        g.completeBook();
+      }
+      g.finishRound();
+    }
+    const clubs = g.overallClubs();
+    const sum = R.SEATS.reduce((a, s) => a + clubs[s], 0);
+    const clubsDealt = g.state.history.reduce((a, h) => a + R.SEATS.reduce((b, s) => b + h.clubs[s], 0), 0);
+    assert.equal(sum, clubsDealt);
+    const ranked = R.rankPlayers(g.overall(), clubs);
+    assert.ok(ranked.filter((r) => r.place === 4).length <= 1, 'at most one 4th place');
+    for (let i = 1; i < ranked.length; i++) {
+      const a = ranked[i - 1], b = ranked[i];
+      assert.ok(a.points > b.points || (a.points === b.points && a.clubs <= b.clubs), 'sorted by points, then fewer clubs');
+    }
+  }
 });
 
 test('AI always plays a legal card', () => {
@@ -347,16 +393,18 @@ test('player names: a real hurricane name per seat, different every game', () =>
   assert.ok(seen.size > 10, 'random picks vary');
 });
 
-test('player names show up in the scorecards, book dialogs and scoreboards, and can be reset', () => {
+test('player names show up in the scorecards, book dialogs and scoreboards, and can be reset; the human is always "You"', () => {
   R.setPlayerNames({ dealer: 'Hugo', west: 'Ida', north: 'Camille', east: 'Ike' });
-  assert.equal(R.SEAT_NAME.dealer, 'Hugo (You)'); // dialogs and summaries
-  assert.equal(R.SEAT_SHORT.dealer, 'Hugo'); // south scorecard and hand label
+  assert.equal(R.SEAT_NAME.dealer, 'You'); // dialogs and summaries
+  assert.equal(R.SEAT_SHORT.dealer, 'You'); // south scorecard
+  assert.equal(R.SEAT_TITLE.dealer, 'You');
   assert.equal(R.SEAT_NAME.north, 'Camille');
   const titles = R.SEATS.map((w) => R.describeBook({ winner: w, reason: 'highest-lead-suit', clubs: 0 }).title);
-  assert.deepEqual(titles, ['Hugo (You) won the book!', 'Ida won the book!', 'Camille won the book!', 'Ike won the book!']);
+  assert.deepEqual(titles, ['You won the book!', 'Ida won the book!', 'Camille won the book!', 'Ike won the book!']);
   R.resetPlayerNames();
-  assert.equal(R.SEAT_NAME.dealer, 'Dealer (You)');
-  assert.equal(R.SEAT_SHORT.dealer, 'Dealer');
+  assert.equal(R.SEAT_NAME.dealer, 'You');
+  assert.equal(R.SEAT_SHORT.dealer, 'You');
+  assert.equal(R.SEAT_NAME.west, 'West');
   assert.equal(R.SEAT_TITLE.east, 'Player East');
 });
 
