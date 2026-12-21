@@ -338,18 +338,21 @@
     <section class="page-card" id="privacy" aria-labelledby="privacy-title">
       <h2 class="page-title" id="privacy-title">Privacy Policy</h2>
       <div class="prose">
-            <p>Playclubs.net is a <strong>free card game</strong> you can play without an account. We don&rsquo;t ask for your name or email address. We don&rsquo;t require a credit card or trick you into a subscription plan. We don&rsquo;t care what you ate for breakfast. We only keep what is necessary to play clubs! This section explains exactly what that is&mdash;which isn&rsquo;t much :-)</p>
+            <p>Playclubs.net is a <strong>free card game</strong> you can play without an account. We don&rsquo;t ask for your name or email address. We don&rsquo;t require a credit card or trick you into a subscription plan. We don&rsquo;t care what you ate for breakfast. We only keep what is necessary to play clubs! This section explains exactly what that is&mdash;which isn&rsquo;t much.</p>
 
             <h4>1. Game data stored on your device</h4>
-            <p>Clubs saves a few settings in your browser&rsquo;s local storage so they are remembered for later use: sound, confirmation settings, play mode, and how many games you have played. This data stays on your device. It is never sent to us or to anyone else. You can erase it at any time by clearing this site&rsquo;s data in your browser. The game also keeps its own files in your browser&rsquo;s cache so it loads quickly and works offline.</p>
+            <p>Playclubs.net saves a few settings in your browser&rsquo;s local storage so they are remembered for later use: sound, confirmation settings, play mode, and how many games you have played. This data stays on your device. It is never sent to us or to anyone else. You can erase it at any time by clearing this site&rsquo;s data in your browser. The game also keeps its own files in your browser&rsquo;s cache so it loads quickly and works offline.</p>
 
             <h4>2. Cookies</h4>
-            <p>Clubs does not set any cookies. It does not use advertising or analytics tools. Hooray!</p>
+            <p>Playclubs.net does not set any cookies and it does not use any cookie-based tracking tools such as Google Analytics. Hooray!</p>
 
-            <h4>3. Hosting and links to other sites</h4>
-            <p>Clubs is hosted on GitHub. Like any web host, GitHub may log technical details, such as your IP address, when your browser requests their pages. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub&rsquo;s privacy statement</a>. If you leave a tip, the payment partner handles your contribution under their own privacy policy.</p>
+            <h4>3. Visits</h4>
+            <p>Playclubs.net uses <a href="https://www.goatcounter.com/privacy" target="_blank" rel="noopener noreferrer">GoatCounter</a>, a privacy-friendly visit counter. It counts page visits and site referrers. It sets no cookies, keeps nothing stored on your device, and does not save your IP address or game data. If your browser sends a Do Not Track or Global Privacy Control signal, the counter stays off.</p>
 
-            <h4>4. Contacting us</h4>
+            <h4>4. Hosting and links to other sites</h4>
+            <p>Playclubs.net is hosted on GitHub. Like any web host, GitHub may log technical details, such as your IP address, when your browser requests their pages. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub&rsquo;s privacy statement</a>. If you leave a tip, the payment partner handles your contribution under their own privacy policy.</p>
+
+            <h4>5. Contacting us</h4>
             <p>If you email support, we see your email address and your message. We use them only to reply. We don&rsquo;t send you any annoying subscription emails. Amen!</p>
 
             <p class="fine-print">Last updated: December 2026.</p>
@@ -368,5 +371,12 @@
   <script src="js/game.js"></script>
   <script src="js/nav.js"></script>
   <script src="js/pwa.js"></script>
+  <script>
+    // Visit counter stays off if the browser sends Do Not Track or Global Privacy Control
+    if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) {
+      window.goatcounter = { no_onload: true };
+    }
+  </script>
+  <script data-goatcounter="https://playclubs.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
