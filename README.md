@@ -1,4 +1,4 @@
-# Clubs (playclubs.net) - Version 5
+# Clubs (playclubs.net) - Version 5.1
 (one page: the game, a menu, and the About, Rules, FAQs, Leave a Tip and Privacy sections below it)
 
 Clubs is a trick-taking card game in which club cards decide the score. In a standard game where you face off against 3 opponents, all 4 players start their score at 100 and fight to win points. Points can be won or lost through each round as players stay inside or go over their zone. End the round inside your zone to win points. Go over it, and your clubs start to add up against you!

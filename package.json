@@ -1,7 +1,7 @@
 {
   "name": "clubs-card-game",
-  "version": "5.0.0",
-  "description": "Clubs - a 4-player trick-avoidance card game (version 5). Plain HTML, CSS and JavaScript.",
+  "version": "5.1.0",
+  "description": "Clubs - a 4-player trick-avoidance card game (version 5.1). Plain HTML, CSS and JavaScript.",
   "private": true,
   "scripts": {
     "start": "npx --yes serve .",
