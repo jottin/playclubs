@@ -59,6 +59,14 @@
     p.resolve({ card: card, el: el });
   }
 
+  // The first club played into a book makes its player's scorecard pulse; later clubs in the same book do not.
+  let bookHasClub = false;
+  function clubAlert(seat, card) {
+    if (bookHasClub || card.suit !== 'clubs') return;
+    bookHasClub = true;
+    UI.clubAlert(seat);
+  }
+
   async function dealerTurn() {
     const legalCards = game.legalCards('dealer');
     UI.markHand(new Set(legalCards.map((c) => c.id)));
@@ -75,6 +83,7 @@
     UI.markHand(null);
     UI.removeHandCard(choice.card.id);
     const out = game.play('dealer', choice.card.id);
+    clubAlert('dealer', choice.card);
     await UI.placeCard('dealer', choice.card, rect);
     return out;
   }
@@ -84,6 +93,7 @@
     const card = game.aiPick(seat);
     const out = game.play(seat, card.id);
     UI.setOppHand(seat, game.state.hands[seat].length);
+    clubAlert(seat, card);
     await UI.placeCard(seat, card);
     return out;
   }
@@ -92,6 +102,7 @@
 
   async function playBook() {
     let last = null;
+    bookHasClub = false;
     for (let i = 0; i < R.SEATS.length; i++) {
       const seat = game.state.turn;
       UI.setActive(seat);

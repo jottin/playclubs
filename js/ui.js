@@ -437,6 +437,31 @@
     return anim.finished.then(settle, settle);
   };
 
+  // The first club of a book has been played: a club icon pulses out from the middle of that player's scorecard, then fades
+  // away (see .club-pulse in the stylesheet). game.js calls this once per book, for the first club only.
+  // The icon lives in the board layer, not inside the scorecard, so its blend mode also works against the felt around the card.
+  UI.clubAlert = function (seat) {
+    const card = els.cards[seat];
+    const layer = document.getElementById('board-inner');
+    if (!card || !layer) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const NS = 'http://www.w3.org/2000/svg';
+    const icon = document.createElementNS(NS, 'svg');
+    icon.setAttribute('class', 'club-pulse');
+    icon.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS(NS, 'use');
+    use.setAttribute('href', '#s-clubs');
+    icon.appendChild(use);
+    const r = card.getBoundingClientRect();
+    const b = layer.getBoundingClientRect();
+    icon.style.left = r.left - b.left + r.width / 2 + 'px'; // centred on the scorecard
+    icon.style.top = r.top - b.top + r.height / 2 + 'px';
+    const remove = () => icon.remove();
+    icon.addEventListener('animationend', remove);
+    setTimeout(remove, 1500); // in case the browser never finishes the animation (for example, in a background tab)
+    layer.appendChild(icon);
+  };
+
   // Mark the card that won the book with .is-winner so the stylesheet can highlight it. It stays until the pile gathers.
   UI.markWinner = function (cardId) {
     const el = els.boardCards.querySelector('[data-id="' + cardId + '"]');
