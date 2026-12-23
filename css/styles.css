@@ -365,6 +365,27 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 0 22px rgba(70, 105, 255, 0.45), 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
+/* First club played into a book: club icon pulse animation from the middle of scorecard (ui.js sets left and top) */
+.club-pulse {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 50px;
+  height: 50px;
+  margin: -25px 0 0 -25px;
+  fill: #7dffb0;
+  mix-blend-mode: hard-light;
+  opacity: 0;
+  pointer-events: none;
+  animation: club-pulse 0.8s forwards;
+}
+@keyframes club-pulse {
+  0% { opacity: 0; transform: scale(1); animation-timing-function: cubic-bezier(0.1, 0.8, 0.1, 1); }
+  8% { opacity: 0.4; animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: scale(2.8); }
+}
+
 /* Live zone status: green while inside the zone 0, 1, or 2, orange if over count is 3, 4, or 5, red if 6 or more with a -30 penalty, blue if count takes the score to 50 or below with a +100 bounce. (data-lvl colors the zone number and the arrow, data-over-lvl the Over number) */
 :root { --warn: #ffcc66; }
 .scorecard[data-bid-state="exact"] .bidline b[data-field="zone"] { color: var(--good); }
@@ -652,7 +673,13 @@ button { font: inherit; color: inherit; }
 }
 
 .layer.show { opacity: 1; visibility: visible; transition: opacity 0.2s ease; }
-.layer.full { position: fixed; z-index: 100; background: rgba(4, 8, 6, 0.88); overflow: auto; }
+.layer.full { position: fixed; z-index: 100; background: rgba(4, 8, 6, 0.4); overflow: auto; }
+
+.layer.full .dialog, #book-layer .dialog {
+  background: linear-gradient(#0009), linear-gradient(rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
 
 .dialog {
   width: min(100%, 420px);
@@ -962,6 +989,7 @@ a.btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; filter: none; }
 }
 
 #book-layer .dialog {
+  background: #000c;
   max-height: calc(100svh - 16px);
   overflow: auto;
 }
@@ -1103,7 +1131,7 @@ a.leave-tip-opt:hover { border-color: #178c4e; }
   padding: 0 12px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 8px;
-  background: linear-gradient(var(--glass)), linear-gradient(rgba(255, 255, 255, 0.09));
+  background: linear-gradient(#0009), linear-gradient(rgba(255, 255, 255, 0.05));
   backdrop-filter: blur(5px);
   color: rgba(255, 255, 255, 0.85);
   font: inherit;
@@ -1127,7 +1155,7 @@ a.leave-tip-opt:hover { border-color: #178c4e; }
   right: max(20px, env(safe-area-inset-right));
   min-width: 130px;
   padding: 6px;
-  background: linear-gradient(var(--glass)), linear-gradient(rgba(255, 255, 255, 0.09));
+  background: linear-gradient(#0009), linear-gradient(rgba(255, 255, 255, 0.05));
   backdrop-filter: blur(5px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 14px;
