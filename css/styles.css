@@ -705,7 +705,7 @@ button { font: inherit; color: inherit; }
   padding: 14px 30px 15px;
   border: 0;
   border-radius: 999px;
-  background: #2b50d6dd;
+  background: var(--btn-bg, #2b50d6dd);
   color: #fff;
   font-size: 16px;
   font-weight: 700;
@@ -717,6 +717,17 @@ button { font: inherit; color: inherit; }
 .btn:hover { filter: brightness(1.15); }
 .btn:active { transform: scale(0.97); }
 .btn:focus-visible { outline: 3px solid #22d3ee; outline-offset: 2px; }
+
+/* Button color cycles: 3s holds a color, 3s fades to the next, 18s total. */
+@property --btn-bg { syntax: '<color>'; inherits: true; initial-value: #2b50d6dd; }
+:root { animation: btn-cycle 18s linear infinite; }
+@keyframes btn-cycle {
+  0%, 16.667% { --btn-bg: #2b50d6dd; }
+  33.333%, 50% { --btn-bg: #9339d1dd; }
+  66.667%, 83.333% { --btn-bg: #007fa5dd; }
+  100% { --btn-bg: #2b50d6dd; }
+}
+@media (prefers-reduced-motion: reduce) { :root { animation: none; } }
 
 /* ---------- Round summary + final scoreboard ---------- */
 
