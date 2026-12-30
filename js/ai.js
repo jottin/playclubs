@@ -193,12 +193,14 @@
         let book = ctx.book.concat([{ seat: me, card: card }]);
         const played = ctx.played.concat([card]);
         let turn = R.nextSeat(me);
+        let locked = ctx.clubsLocked && !played.some((c) => c.suit === 'clubs'); // clubs cannot lead until one has been played
         for (;;) {
           while (book.length < R.SEATS.length) {
-            const pick = chooseCard({ hand: h[turn], book: book, clubsWon: won[turn], played: played, rng: random, utility: utils[turn] });
+            const pick = chooseCard({ hand: h[turn], book: book, clubsWon: won[turn], played: played, rng: random, utility: utils[turn], noClubLead: locked });
             h[turn].splice(h[turn].indexOf(pick), 1);
             book.push({ seat: turn, card: pick });
             played.push(pick);
+            if (pick.suit === 'clubs') locked = false;
             turn = R.nextSeat(turn);
           }
           const res = R.resolveBook(book);

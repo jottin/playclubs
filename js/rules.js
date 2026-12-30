@@ -121,7 +121,8 @@
   }
 
   // Must follow the leading suit if possible; otherwise anything (clubs included).
-  // Test build: with noClubLead (the first book of a round) the leader may not lead a club, unless the whole hand is clubs.
+  // With noClubLead (no club has been played yet this round, which includes the whole first book) the leader may not lead a club,
+  // unless the whole hand is clubs.
   function legalCards(hand, leadSuit, noClubLead) {
     if (!leadSuit) {
       if (noClubLead) {

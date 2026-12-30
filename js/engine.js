@@ -83,8 +83,13 @@
       return state.book.length ? state.book[0].card.suit : null;
     }
 
+    // Clubs may not lead a book until a club has been played into a book this round (a hand of only clubs may still lead one).
+    // Nobody has played a card yet in the first book, so a club can never lead it either.
+    function clubsLocked() {
+      return !state.played.some((c) => c.suit === 'clubs');
+    }
     function legalCards(seat) {
-      return R.legalCards(state.hands[seat], leadSuit(), state.bookNumber === 0); // the first book of a round: no club lead
+      return R.legalCards(state.hands[seat], leadSuit(), clubsLocked());
     }
 
     function play(seat, cardId) {
@@ -171,7 +176,7 @@
         rng: rng,
         mistakes: level.mistakes,
         utility: R.zoneUtility(state.zones[seat]),
-        noClubLead: state.bookNumber === 0,
+        noClubLead: clubsLocked(),
       };
       const o = Object.assign({}, level, extra); // `extra` can override the level (used by the simulators)
       if (o.search) {
@@ -181,7 +186,7 @@
         return AI.chooseCardSearch({
           mySeat: seat, hand: base.hand, book: state.book, played: state.played,
           clubsWon: state.clubsWon, zones: state.zones, handSizes: handSizes, rng: rng, samples: o.search,
-          noClubLead: state.bookNumber === 0,
+          noClubLead: clubsLocked(), clubsLocked: clubsLocked(),
         });
       }
       return AI.chooseCard(Object.assign(base, { mistakes: o.mistakes }));
