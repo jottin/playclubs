@@ -21,7 +21,7 @@ npm run build:single   # writes dist/clubs.html, one self-contained file
 ```
 index.html        the game, the page sections below it (About, Rules, FAQs, Leave a Tip, Privacy), SVG suit icons
 css/styles.css    all styling; layout sizes come from the variables at the top
-js/rules.js       pure rules: deck, dealing, follow-suit and the no-club-lead rule, book winner, zone rotation, scoring, rankings
+js/rules.js       pure rules: deck, dealing, follow-suit and the clubs-cannot-lead-until-played rule, book winner, zone rotation, scoring, rankings
 js/names.js       player names picked at random for every game
 js/settings.js    player settings (confirmation and tips, sound, Expert Mode) saved in localStorage
 js/sound.js       sound effects made live with Web Audio (no audio files)
@@ -56,12 +56,15 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
 2. **Who leads next.** The book winner.
 3. **Round leaders.** West, North, East, then the Dealer (the human player) in round 4
    (`leaderForRound` in `rules.js`). The unmatched-lead rule applies to every suit, clubs included.
-   **No club lead in book 1.** The first book of every round cannot be led with a club: `legalCards(hand, leadSuit,
-   noClubLead)` in `rules.js` drops the clubs when leading with `noClubLead` set. The engine sets it while
-   `state.bookNumber === 0` and passes the same flag to both AIs (`chooseCard`, `chooseCardSearch`), so the human's
-   playable cards and every computer pick follow it. A leader whose whole hand is clubs may still lead one. Clubs can
-   lead every later book, and can still only be played off-suit when you cannot match the leading suit. The tooltip
-   for a blocked club is "Clubs can't lead the start of a round." (`MSG_NO_CLUB_LEAD` in `game.js`).
+   **Clubs cannot lead until a club has been played.** No book can be led with a club until a club card has been played
+   into a book in the round, which also means the first book of a round is never led with a club. `legalCards(hand,
+   leadSuit, noClubLead)` in `rules.js` drops the clubs when leading with `noClubLead` set. The engine sets it with
+   `clubsLocked()` (no club in `state.played` yet this round) and passes the same flag to both AIs (`chooseCard`,
+   `chooseCardSearch`, which also tracks it while it plays out future books), so the human's playable cards and every
+   computer pick follow it. A leader whose whole hand is clubs may still lead one. Once a club has been played (for
+   example, discarded because a player could not match the leading suit), clubs can lead every later book, and can still
+   only be played off-suit when you cannot match the leading suit. The tooltip for a blocked club is "Clubs can't lead
+   until a club has been played." (`MSG_NO_CLUB_LEAD` in `game.js`).
 4. **The zone is issued, not chosen.** There is no bidding. At the start of every round three players are issued
    the same zone, **0-2** clubs, and one player has **No-Zone**. In round 1 the Dealer has No-Zone; the pattern moves one
    seat clockwise each round (round 2: West has No-Zone, and so on), so over four rounds every player sits one round out with
