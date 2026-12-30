@@ -52,7 +52,7 @@ test('must follow suit; clubs are only legal off-suit when the lead suit is miss
   assert.deepEqual(R.legalCards(hand, 'diamonds').length, 3); // void: anything, clubs included
   assert.deepEqual(R.legalCards(hand, 'clubs').map((x) => x.id), ['C9']); // club lead must be followed
   assert.equal(R.legalCards(hand, null).length, 3); // leading: anything
-  // first book of a round: the leader may not lead a club, unless the whole hand is clubs
+  // clubs locked (no club played yet this round, including all of the first book): the leader may not lead a club, unless the whole hand is clubs
   assert.deepEqual(R.legalCards(hand, null, true).map((x) => x.id), hand.filter((x) => x.suit !== 'clubs').map((x) => x.id));
   const allClubs = [{ id: 'C2', suit: 'clubs', rank: 2 }, { id: 'C5', suit: 'clubs', rank: 5 }];
   assert.equal(R.legalCards(allClubs, null, true).length, 2);
@@ -588,8 +588,8 @@ test('Expert Mode: two 4-round games, each starting on 100, added up at the end'
   assert.equal(g.state.gameTotals.length, 2);
   const sum = g.overall();
   R.SEATS.forEach((seat) => assert.equal(sum[seat], g.state.gameTotals[0][seat] + g.state.gameTotals[1][seat]));
-  // each game's total is that game's 4 rounds of points with the cap applied, so it stays between 1 and 199
-  g.state.gameTotals.forEach((gt) => R.SEATS.forEach((seat) => assert.ok(gt[seat] >= 1 && gt[seat] <= 199)));
+  // each game's total is that game's 4 rounds of points starting from 100 (a round pays at most 30; there is no upper cap)
+  g.state.gameTotals.forEach((gt) => R.SEATS.forEach((seat) => assert.ok(gt[seat] >= 1 && gt[seat] <= R.START_POINTS + 4 * 30)));
 });
 
 test('Beginner: one 4-round game, and overall() is that game\'s score', () => {
@@ -606,29 +606,71 @@ test('Beginner: one 4-round game, and overall() is that game\'s score', () => {
   assert.deepEqual(g.overall(), g.state.gamePoints);
 });
 
-test('no club lead in book 1 of a round, but clubs can lead every later book', () => {
-  let b1Lead = 0, laterClubLeads = 0;
+test('clubs cannot lead a book until a club has been played into a book this round', () => {
+  let locked = 0, afterBreak = 0;
   for (let seed = 1; seed <= 60; seed++) {
     const g = createGame({ rng: mulberry32(7000 + seed) });
     while (g.state.phase !== 'game-over') {
       g.startRound();
       while (g.state.phase === 'playing') {
-        const n = g.state.bookNumber;
         for (let i = 0; i < 4; i++) {
           const seat = g.state.turn;
           const hand = g.state.hands[seat];
           const pick = g.aiPick(seat);
           if (i === 0) {
-            const hadOther = hand.some((c) => c.suit !== 'clubs');
-            if (n === 0) { b1Lead++; assert.ok(!(pick.suit === 'clubs' && hadOther), 'book 1 is never led with a club'); }
-            else if (pick.suit === 'clubs') laterClubLeads++;
+            const clubPlayed = g.state.played.some((x) => x.suit === 'clubs');
+            const hadOther = hand.some((x) => x.suit !== 'clubs');
+            if (!clubPlayed && hadOther) { locked++; assert.ok(pick.suit !== 'clubs', 'no club lead before a club has been played'); }
+            if (clubPlayed && pick.suit === 'clubs') afterBreak++;
           }
-          g.play(seat, pick.id);
+          g.play(seat, pick.id); // the engine throws if the play is illegal
         }
         g.completeBook();
       }
       g.finishRound();
     }
   }
-  assert.ok(b1Lead > 200 && laterClubLeads > 50, 'clubs still lead later books (' + laterClubLeads + ')');
+  assert.ok(locked > 200 && afterBreak > 50, 'both cases happen (' + locked + ' locked leads, ' + afterBreak + ' club leads after a club was played)');
+});
+
+test('a club discarded into a book unlocks club leads; a book without clubs does not', () => {
+  const setup = () => {
+    const g = createGame({ rng: mulberry32(5), randomPlays: 0 });
+    g.startRound(); // round 1: West leads
+    return g;
+  };
+  const ids = (list) => list.map((x) => x.id).sort();
+
+  // North has no hearts, so he may discard a club on West's heart lead.
+  let g = setup();
+  g.state.hands.west = [c('hearts', 9), c('clubs', 3), c('diamonds', 5)];
+  g.state.hands.north = [c('spades', 2), c('clubs', 4), c('diamonds', 7)];
+  g.state.hands.east = [c('hearts', 4), c('spades', 8), c('diamonds', 2)];
+  g.state.hands.dealer = [c('hearts', 2), c('spades', 6), c('diamonds', 9)];
+  assert.equal(g.state.turn, 'west');
+  assert.deepEqual(ids(g.legalCards('west')), ['D5', 'H9']); // the club cannot lead yet
+  g.play('west', 'H9');
+  assert.deepEqual(ids(g.legalCards('north')), ['C4', 'D7', 'S2']); // void in hearts: any card, clubs included
+  g.play('north', 'C4');
+  g.play('east', 'H4');
+  g.play('dealer', 'H2');
+  g.completeBook();
+  assert.equal(g.state.turn, 'west'); // West won the book and leads again
+  assert.deepEqual(ids(g.legalCards('west')), ['C3', 'D5']); // a club has been played, so clubs can lead now
+
+  // A book without clubs leaves them locked.
+  g = setup();
+  g.state.hands.west = [c('hearts', 9), c('clubs', 3), c('diamonds', 5)];
+  g.state.hands.north = [c('hearts', 3), c('clubs', 4), c('diamonds', 7)];
+  g.state.hands.east = [c('hearts', 4), c('spades', 8), c('diamonds', 2)];
+  g.state.hands.dealer = [c('hearts', 2), c('spades', 6), c('diamonds', 9)];
+  g.play('west', 'H9'); g.play('north', 'H3'); g.play('east', 'H4'); g.play('dealer', 'H2');
+  g.completeBook();
+  assert.equal(g.state.turn, 'west');
+  assert.deepEqual(ids(g.legalCards('west')), ['D5']); // still no club on the table, so no club lead
+
+  // A leader holding only clubs may lead one even while they are locked.
+  g = setup();
+  g.state.hands.west = [c('clubs', 3), c('clubs', 8)];
+  assert.deepEqual(ids(g.legalCards('west')), ['C3', 'C8']);
 });
