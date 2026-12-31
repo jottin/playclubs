@@ -38,7 +38,7 @@
 
   const MSG_WAIT = 'Please wait for your turn.';
   const MSG_FOLLOW = 'The leading suit must be followed.';
-  const MSG_NO_CLUB_LEAD = 'Clubs can\'t lead until a club has been played.'; // shown when the dealer taps a club to lead before clubs are unlocked
+  const MSG_NO_CLUB_LEAD = 'Clubs cannot lead yet.'; // shown when the dealer taps a club to lead before clubs are unlocked
 
   let game = null;
   let pendingHuman = null; // { legal:Set, resolve } while it is the dealer's turn
