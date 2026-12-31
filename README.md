@@ -63,8 +63,8 @@ React Native / Capacitor / Flutter-WebView wrapper or tested headlessly.
    `chooseCardSearch`, which also tracks it while it plays out future books), so the human's playable cards and every
    computer pick follow it. A leader whose whole hand is clubs may still lead one. Once a club has been played (for
    example, discarded because a player could not match the leading suit), clubs can lead every later book, and can still
-   only be played off-suit when you cannot match the leading suit. The tooltip for a blocked club is "Clubs can't lead
-   until a club has been played." (`MSG_NO_CLUB_LEAD` in `game.js`).
+   only be played off-suit when you cannot match the leading suit. The tooltip for a blocked club is "Clubs cannot lead
+   yet." (`MSG_NO_CLUB_LEAD` in `game.js`).
 4. **The zone is issued, not chosen.** There is no bidding. At the start of every round three players are issued
    the same zone, **0-2** clubs, and one player has **No-Zone**. In round 1 the Dealer has No-Zone; the pattern moves one
    seat clockwise each round (round 2: West has No-Zone, and so on), so over four rounds every player sits one round out with
@@ -142,7 +142,7 @@ bottom-left. To move any item to a corner, add one class to its div in `index.ht
 The "Settings" button (bottom-right of the board, `#settings-btn`) opens a dialog (`#settings-layer`); the game pauses while it is open.
 Close with the button, Esc or a tap outside. Values are saved in localStorage (`js/settings.js`) when the browser allows it.
 
-- **Confirmation and Tips** (on/off switch): shows the dialog after each book and the hand-area tooltips ("Please wait for your turn.", the follow-suit message, and "Clubs can't lead the start of a round."). Off skips the dialog (the cards just pause, then slide to the winner) and hides the tooltips. It is independent of the mode.
+- **Confirmation and Tips** (on/off switch): shows the dialog after each book and the hand-area tooltips ("Please wait for your turn.", the follow-suit message, and "Clubs cannot lead yet."). Off skips the dialog (the cards just pause, then slide to the winner) and hides the tooltips. It is independent of the mode.
 - **Expert Mode** (on/off switch, off by default) picks the mode (`LEVELS` in `rules.js`; `levelFor(expertMode)`).
   Off = **Beginner**: 1 game of 4 rounds. The computer plays toward the zone it was issued, but each computer player also makes
   `randomPlays` (1) random legal play(s) per round, at a book it does not announce, so a new player can beat it. The human dealer seat is never affected.
